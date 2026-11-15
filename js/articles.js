@@ -235,11 +235,16 @@
 		return svg;
 	}
 
-	function sortByDate(templates) {
-		return templates.slice().sort(function (first, second) {
-			return second.dataset.date.localeCompare(first.dataset.date);
-		});
-	}
+/* 文章列表按编号自新至旧（编号大的在前，即新文章优先）；置顶文章置前 */
+function sortByDate(templates) {
+    return templates.slice().sort(function (first, second) {
+        var fPinned = (first.dataset.pinned || '') === '1';
+        var sPinned = (second.dataset.pinned || '') === '1';
+        if (fPinned && !sPinned) return -1;
+        if (!fPinned && sPinned) return 1;
+        return Number(second.dataset.articleId) - Number(first.dataset.articleId);
+    });
+}
 
 	function columnOf(template) {
 		var key = template.dataset.column;
@@ -273,7 +278,7 @@
 
 			var article = makeElement('article', 'article-preview card');
 			article.dataset.articleId = articleId;
-			/* 编号沿用 blogs 文件夹编号（1 为最早），列表顺序仍按日期自新至旧 */
+			/* 编号沿用 blogs 文件夹编号（1 为最早），列表顺序按编号自新至旧 */
 			var number = makeElement('span', 'article-preview-number', String(articleId).padStart(2, '0'));
 			var content = makeElement('div', 'article-preview-content');
 			var header = makeElement('div', 'article-preview-meta');
