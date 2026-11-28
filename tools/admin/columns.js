@@ -10,6 +10,7 @@
 
 	function render() {
 		const columns = A.state.columns;
+		const essayCount = A.state.articles.filter(article => !article.column).length;
 		const body = el('columnBody');
 		body.textContent = '';
 
@@ -18,16 +19,54 @@
 		el('navCount').textContent = A.state.articles.length;
 		el('columnSummary').textContent = columns.length
 			? columns.length + ' 个专栏，' + A.state.articles.filter(article => article.column).length + ' 篇文章在专栏里，' +
-				A.state.articles.filter(article => !article.column).length + ' 篇是随笔'
-			: '还没有专栏';
+				essayCount + ' 篇是随笔'
+			: '还没有专栏，' + essayCount + ' 篇文章是随笔';
 
-		if (!columns.length) {
+		if (!columns.length && !essayCount) {
 			const tr = document.createElement('tr');
 			const td = document.createElement('td');
 			td.colSpan = 4;
 			td.className = 'empty-row';
 			td.textContent = '还没有专栏，用右边的表单新建一个。';
 			tr.appendChild(td);
+			body.appendChild(tr);
+		}
+
+		if (essayCount || A.state.articles.length) {
+			const tr = document.createElement('tr');
+
+			const name = document.createElement('td');
+			const cell = document.createElement('div');
+			cell.className = 'cell-title';
+			const link = document.createElement('a');
+			link.className = 'name';
+			link.href = 'index.html?status=notes';
+			link.textContent = '随笔';
+			cell.appendChild(link);
+			cell.appendChild(Object.assign(document.createElement('div'), {
+				className: 'cell-sub',
+				textContent: '没有归入任何专栏的独立文章（虚拟板块）'
+			}));
+			name.appendChild(cell);
+			tr.appendChild(name);
+
+			const key = document.createElement('td');
+			key.className = 'narrow';
+			key.innerHTML = '<code>随笔板块</code>';
+			tr.appendChild(key);
+
+			const count = document.createElement('td');
+			count.className = 'narrow';
+			count.textContent = essayCount + ' 篇';
+			tr.appendChild(count);
+
+			const actions = document.createElement('td');
+			const actionBox = document.createElement('div');
+			actionBox.className = 'row-actions';
+			actionBox.appendChild(action('查看随笔', 'index.html?status=notes'));
+			actions.appendChild(actionBox);
+			tr.appendChild(actions);
+
 			body.appendChild(tr);
 		}
 

@@ -805,19 +805,60 @@ int main() {
 			<category>随笔</category>
 			<category>建站</category>
 			<description><![CDATA[这是博客的起点。记录搭建个人博客的尝试，也期待在这里持续分享学习与创作。]]></description>
-			<content:encoded><![CDATA[<figure class="article-figure">
-					<img src="/blogs/1/images/blog1.jpg" alt="个人博客文章配图" loading="lazy" />
-				</figure>
-				<p>这是一篇博客测试。</p>
-				<p>我未来打算在这个网站上发布一些干货文章，敬请期待。</p>
-				<blockquote>每个长期项目，都从一个简单的 Hello, world! 开始。</blockquote>
-				<p>下面是无序列表测试：</p>
-				<ul>
-					<li>第一句。</li>
-					<li>第二句。</li>
-					<li>第三句，酷吧。</li>
-				</ul>
-				<p>除此之外，也可以在文章里放置图片、链接和其他内容。</p>]]></content:encoded>
+			<content:encoded><![CDATA[<h2>Hello, world!</h2>
+				<p>这是个人博客的第一篇文章，也是这个网站开始认真记录的起点。</p>
+				<p>从搭建环境、编写页面，到整理文章和部署上线，这个小站见证着一段持续学习、尝试和修正的过程。</p>
+				<figure class="article-figure"><img src="https://cdn.imgos.cn/vip/2025/05/27/6835ccd393eaa.png" alt="个人博客文章配图" loading="lazy" /></figure>
+				<h3>为什么会有这个博客</h3>
+				<p>我希望这里不仅能放成品，也能记录每一次：</p>
+				<ul><li>写下一个可能不完美的想法</li><li>做完一个可以运行的小项目</li><li>学会一个原本陌生的工具</li><li>复盘一次踩坑后的经验</li></ul>
+				<blockquote><p>每个长期项目，都从一个简单的 Hello, world! 开始。</p></blockquote>
+				<h3>写作目标</h3>
+				<div class="table-wrap"><table><thead><tr><th scope="col">目标</th><th scope="col">希望达到的效果</th></tr></thead><tbody><tr><td>保持长期更新</td><td>把零散的学习过程沉淀下来</td></tr><tr><td>写清楚技术细节</td><td>让半年后的自己也能看懂</td></tr><tr><td>分享真实经验</td><td>不只展示成功，也记录失败</td></tr><tr><td>不追求完美</td><td>先完成，再改进</td></tr></tbody></table></div>
+				<h3>关于 Markdown</h3>
+				<p>这篇文章也作为博客 Markdown 渲染功能的测试页。常见语法都可以直接使用，例如：</p>
+				<h4>强调与文字</h4>
+				<p>普通文字、<strong>粗体文字</strong>、*斜体文字*、*<strong>粗斜体文字</strong>*，以及 <del>删除线文字</del> 都可以正常显示。</p>
+				<p>还可以使用 <code>行内代码</code>，或者在文字中加入反斜杠转义：*不会变成强调*。</p>
+				<h4>链接与图片</h4>
+				<p>可以跳转到 <a href="https://github.com/Sean537" target="_blank" rel="noopener noreferrer">山地奥斯卡537 的 GitHub</a>，也可以使用自动链接：</p>
+				<p><a href="https://github.com/Sean537" target="_blank" rel="noopener noreferrer">https://github.com/Sean537</a></p>
+				<p>邮件地址同样可以写成：<a href="mailto:wushaoquan666@outlook.com">wushaoquan666@outlook.com</a></p>
+				<p>图片可以独占一行，也可以作为文章配图：</p>
+				<figure class="article-figure"><img src="https://cdn.imgos.cn/vip/2025/05/27/6835cc6e1b3aa.png" alt="山地奥斯卡537的博客配图" loading="lazy" /></figure>
+				<h4>列表</h4>
+				<p>无序列表：</p>
+				<ul><li>按计划学习</li><li>按项目实践</li><li>按问题复盘</li></ul>
+				<p>有序列表：</p>
+				<ol><li>阅读资料</li><li>动手实现</li><li>编写记录</li><li>分享和复盘</li></ol>
+				<p>任务列表：</p>
+				<ul><li>[x] 创建博客</li><li>[x] 接入 Markdown</li><li>[ ] 持续补充文章</li><li>[ ] 完善更多交互</li></ul>
+				<p>嵌套列表：</p>
+				<ul><li><p>技术方向</p>
+				<ul><li>C++ 与终端应用</li><li>前端与网站建设</li><li>网络与服务器</li></ul></li><li><p>日常记录</p>
+				<ul><li>项目进展</li><li>返乡随笔</li></ul></li></ul>
+				<h4>引用</h4>
+				<blockquote><p>写作是把模糊的想法变成清晰的结构。</p>
+				<cite>山地奥斯卡537</cite></blockquote>
+				<h4>代码</h4>
+				<p>最基础的 C++ 程序：</p>
+				<pre data-lang="cpp"><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    std::cout &lt;&lt; &quot;Hello, world!&quot; &lt;&lt; '\n';
+    return 0;
+}</code></pre>
+				<p>终端命令：</p>
+				<pre data-lang="bash"><code class="language-bash">git add .
+git commit -m &quot;记录新的想法&quot;
+git push</code></pre>
+				<h3>分隔线</h3>
+				<hr />
+				<hr />
+				<hr />
+				<h3>结语</h3>
+				<p>博客并不只是一组技术文章，它也是一个给未来的自己看的记录本。</p>
+				<p>希望在这里，能够持续记录学习与成长，也期待每一次更新都比上一版更清楚、更完整。</p>]]></content:encoded>
 		</item>
 	</channel>
 </rss>

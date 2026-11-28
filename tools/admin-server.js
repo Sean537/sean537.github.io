@@ -235,6 +235,88 @@ const routes = {
 		sendJson(res, 200, { ok: true, html: convert(body.markdown) });
 	},
 
+	/* 摘要生成：配置 AI_API_URL / AI_API_KEY / AI_MODEL 时调用兼容接口，
+	   未配置时自动退回本地摘要，不会把密钥暴露到浏览器。 */
+	async '/api/ai/excerpt'(req, res, body) {
+		const title = String(body.title || '').trim();
+		const markdown = typeof body.markdown === 'string' ? body.markdown : '';
+		if (!markdown.trim()) {
+			throw new Error('正文不能为空');
+		}
+
+		function localExcerpt(text) {
+			const plain = text
+				.replace(/```[\s\S]*?```/g, ' ')
+				.replace(/<[^>]+>/g, ' ')
+				.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+				.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+				.replace(/^#{1,6}\s+/gm, '')
+				.replace(/[*_>`~|-]/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim();
+			const candidates = plain.split(/[。！？\n]/).map(item => item.trim()).filter(Boolean);
+			let summary = '';
+			for (const item of candidates) {
+				if (summary.length + item.length > 180) break;
+				summary += (summary ? '。' : '') + item;
+			}
+			summary = summary || plain;
+			return summary.length > 180 ? summary.slice(0, 177) + '…' : summary;
+		}
+
+		const apiUrl = String(process.env.AI_API_URL || '').trim();
+		const apiKey = String(process.env.AI_API_KEY || '').trim();
+		const model = String(process.env.AI_MODEL || '').trim();
+
+		if (!apiUrl || !apiKey || !model) {
+			sendJson(res, 200, { ok: true, ai: false, excerpt: localExcerpt(markdown) });
+			return;
+		}
+
+		try {
+			const response = await fetch(apiUrl, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'Authorization': 'Bearer ' + apiKey
+				},
+				body: JSON.stringify({
+					model,
+					temperature: 0.3,
+					messages: [
+						{
+							role: 'system',
+							content: '你是中文文章摘要编辑。根据文章正文生成一段 80 至 180 字的摘要，只输出摘要本身，不加标题、引号或解释。'
+						},
+						{
+							role: 'user',
+							content: '文章标题：' + (title || '未命名') + '\n\n正文：\n' + markdown.slice(0, 12000)
+						}
+					]
+				})
+			});
+
+			if (!response.ok) {
+				throw new Error('AI 摘要服务返回 HTTP ' + response.status);
+			}
+
+			const data = await response.json();
+			const excerpt = String(
+				data.choices && data.choices[0] && data.choices[0].message
+					? data.choices[0].message.content
+					: data.output_text || ''
+			).replace(/^["“]|["”]$/g, '').replace(/\s+/g, ' ').trim();
+
+			sendJson(res, 200, {
+				ok: true,
+				ai: true,
+				excerpt: excerpt.slice(0, 180) || localExcerpt(markdown)
+			});
+		} catch (error) {
+			sendJson(res, 200, { ok: true, ai: false, excerpt: localExcerpt(markdown), warning: 'AI 服务不可用，已使用本地摘要：' + error.message });
+		}
+	},
+
 	/* 读取 / 保存 blogs/<id>/ 下的 Markdown 源文 */
 	async '/api/md'(req, res, body) {
 		if (body.action === 'list') {

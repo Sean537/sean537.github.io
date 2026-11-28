@@ -14,8 +14,12 @@
 
 	/* ---------- 专栏定义 ----------
 	   文章模板里用 data-column="<key>" 归入某个专栏；
-	   留空表示「随笔」，不参与专栏，也不会显示上一篇 / 下一篇。 */
+	   留空表示「随笔」，会归入随笔板块并支持板块内导航与上下篇。 */
 	var COLUMNS = {
+		essays: {
+			title: '随笔',
+			desc: '不属于任何专栏的个人记录、生活感想与临时灵感。'
+		},
 		cpp: {
 			title: 'C++ 编程实践',
 			desc: '从第一个控制台程序，到自己写的终端控制库。边写边记，踩过的坑都留在文章里。'
@@ -235,20 +239,19 @@
 		return svg;
 	}
 
-/* 文章列表按编号自新至旧（编号大的在前，即新文章优先）；置顶文章置前 */
+/* 文章列表按编号自新至旧（编号大的在前，即新文章优先）；置顶不改变完整列表顺序 */
 function sortByDate(templates) {
     return templates.slice().sort(function (first, second) {
-        var fPinned = (first.dataset.pinned || '') === '1';
-        var sPinned = (second.dataset.pinned || '') === '1';
-        if (fPinned && !sPinned) return -1;
-        if (!fPinned && sPinned) return 1;
         return Number(second.dataset.articleId) - Number(first.dataset.articleId);
     });
 }
 
 	function columnOf(template) {
 		var key = template.dataset.column;
-		return key && COLUMNS[key] ? key : '';
+		if (key && COLUMNS[key]) {
+			return key;
+		}
+		return 'essays';
 	}
 
 	/* 专栏内文章：按时间正序（自前到后，最早的在前） */
@@ -513,7 +516,7 @@ function sortByDate(templates) {
 
 		var head = makeElement('div', 'column-nav-head');
 		head.append(
-			makeElement('span', 'kicker', 'COLUMN / 专栏'),
+			makeElement('span', 'kicker', key === 'essays' ? 'ESSAYS / 随笔板块' : 'COLUMN / 专栏'),
 			makeElement('h2', 'column-nav-title', COLUMNS[key].title)
 		);
 
@@ -779,10 +782,7 @@ function sortByDate(templates) {
 		var key = columnOf(template);
 
 		if (pager) {
-			if (!key) {
-				pager.hidden = true;
-				pager.replaceChildren();
-			} else {
+			if (key) {
 				var columnList = articlesOfColumn(templates, key);
 				var columnPosition = columnList.findIndex(function (item) {
 					return item.dataset.articleId === articleId;
@@ -810,7 +810,9 @@ function sortByDate(templates) {
 				/* 专栏说明：把上一页/下一页的语义写清楚 */
 				var note = document.querySelector('[data-pager-note]');
 				if (note) {
-					note.textContent = '仅在专栏「' + COLUMNS[key].title + '」内翻页';
+					note.textContent = key === 'essays'
+						? '仅在随笔板块内翻页'
+						: '仅在专栏「' + COLUMNS[key].title + '」内翻页';
 					note.hidden = pager.hidden;
 				}
 			}

@@ -248,7 +248,8 @@ function buildSitemap(articles) {
 
 	const urls = [
 		{ loc: SITE + '/', lastmod: newest, changefreq: 'weekly', priority: '1.0' },
-		{ loc: SITE + '/blogs/', lastmod: newest, changefreq: 'weekly', priority: '0.8' }
+		{ loc: SITE + '/blogs/', lastmod: newest, changefreq: 'weekly', priority: '0.8' },
+		{ loc: SITE + '/steve-jobs/', lastmod: newest, changefreq: 'monthly', priority: '0.7' }
 	].concat(articles.map(article => ({
 		loc: article.url,
 		lastmod: article.date,

@@ -298,7 +298,17 @@ function renderList(lines) {
 			.map(l => inline(l.trim()))
 			.join('<br />');
 
-		html += hasBlock ? '<li>' + render(nested, 1) + '</li>' : '<li>' + simple + '</li>';
+		let itemHtml = hasBlock ? render(nested, 1) : simple;
+		const task = /^(\[[ xX]\])\s*/.exec(nested[0] || '');
+		if (task) {
+			const checked = task[1].toLowerCase() === '[x]';
+			itemHtml = itemHtml.replace(/^(\[xX\]|\[[ x]\])\s*/, '');
+			itemHtml = '<span class="task-checkbox" aria-hidden="true">' + (checked ? '✓' : '') + '</span><span class="task-label' +
+				(checked ? ' is-complete' : '') + '">' + itemHtml + '</span>';
+			html += '<li class="task-item">' + itemHtml + '</li>';
+			continue;
+		}
+		html += '<li>' + itemHtml + '</li>';
 	}
 
 	return html + '</' + first + '>';

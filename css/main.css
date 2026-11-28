@@ -145,6 +145,65 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 	border-radius: 6px;
 }
 
+/* 内容进入与交互反馈：克制、连续，并在细手指设备上避免悬停副作用 */
+.card,
+.work-card,
+.hobby-card,
+.article-preview,
+.pinned-card,
+.column-card,
+.contact-cell {
+	transform-origin: center;
+}
+
+.btn,
+.icon-btn,
+.row-actions button,
+.tabs button {
+	transition: transform .28s var(--ease-spring), background-color .25s var(--ease),
+		color .25s var(--ease), border-color .25s var(--ease), box-shadow .28s var(--ease);
+}
+
+.btn:active,
+.icon-btn:active,
+.row-actions button:active,
+.tabs button:active {
+	transform: scale(.96);
+}
+
+.task-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+
+.task-checkbox {
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	display: inline-grid;
+	place-items: center;
+	margin-top: 4px;
+	border: 1.5px solid var(--border-strong);
+	border-radius: 5px;
+	color: var(--on-blue);
+	background: var(--bg-elevated);
+	font-size: 12px;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.task-item:has(.task-label.is-complete) .task-checkbox {
+	border-color: var(--blue);
+	background: var(--blue);
+}
+
+.task-label.is-complete {
+	color: var(--text-3);
+	text-decoration: line-through;
+	text-decoration-thickness: 1px;
+}
+
 .pixel { font-family: var(--font-pixel); font-weight: 400; letter-spacing: .04em; }
 .mono { font-family: var(--font-mono); }
 

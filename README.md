@@ -46,6 +46,26 @@ php -S localhost:8000
 
 然后访问 <http://localhost:8000/>。预览时的文章分享链接仍然是线上地址（`https://www.ithink537.top/...`），不会把 `localhost` 分享出去。
 
+## 本地文章管理台
+
+```bash
+node tools/admin-server.js
+```
+
+启动后访问 <http://127.0.0.1:3000/admin/>。管理台支持新建、编辑、专栏与订阅管理，并会拦截编辑页中尚未保存的离开操作。
+
+摘要可以使用本地文本提取，也可以接入兼容 OpenAI API 格式的服务。启动管理台时设置：
+
+```bash
+# PowerShell
+$env:AI_API_URL="https://api.example.com/v1/chat/completions"
+$env:AI_API_KEY="你的密钥"
+$env:AI_MODEL="模型名"
+node tools/admin-server.js
+```
+
+密钥只保存在本机进程环境中，不会写入管理台页面或仓库文件。
+
 ## 目录结构
 
 ```

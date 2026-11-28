@@ -13,6 +13,59 @@
 	let mdFiles = [];
 	let previewTimer = null;
 	let uploadedMdName = '';
+	let mdNameManuallyEdited = false;
+	let dirty = false;
+	let initialSnapshot = '';
+
+	function snapshot() {
+		return JSON.stringify({
+			title: el('title').value,
+			date: el('date').value,
+			tags: el('tags').value,
+			excerpt: el('excerpt').value,
+			source: el('source').value,
+			pinned: el('pinned').checked,
+			sourceKeep: el('sourceKeep').checked,
+			column: pickedColumn(),
+			mdName: el('mdName').value,
+			markdown: el('mdBody').value
+		});
+	}
+
+	function markDirty() {
+		dirty = initialSnapshot && snapshot() !== initialSnapshot;
+	}
+
+	function safeMdBaseName(title) {
+		const base = String(title || '').trim();
+		if (!base) return '';
+		return base.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim() + '.md';
+	}
+
+	function bindDirtyTracking() {
+		const form = el('postForm');
+		form.addEventListener('input', () => {
+			markDirty();
+		});
+		form.addEventListener('change', () => {
+			markDirty();
+		});
+		document.addEventListener('click', event => {
+			const link = event.target.closest && event.target.closest('a[href]');
+			if (!link || !dirty) return;
+			const href = link.getAttribute('href');
+			if (!href || href.indexOf('#') === 0 || link.target === '_blank') return;
+			if (!window.confirm('文章还有未保存的修改，确定要离开吗？')) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+		}, true);
+		window.addEventListener('beforeunload', event => {
+			if (!dirty) return;
+			event.preventDefault();
+			event.returnValue = '';
+		});
+	}
 
 	/* ---------- 界面切换 ---------- */
 
@@ -211,7 +264,7 @@
 			column: pickedColumn(),
 			pinned: el('pinned').checked,
 			markdown: el('mdBody').value,
-			mdFileName: uploadedMdName || ''
+			mdFileName: uploadedMdName || el('mdName').value.trim() || safeMdBaseName(el('title').value)
 		};
 	}
 
@@ -250,6 +303,8 @@
 				article = A.state.articles.find(item => item.id === editId) || null;
 				fillColumnRadios(data.column);
 				renderMdFiles(article);
+				initialSnapshot = snapshot();
+				dirty = false;
 				el('pageSub').innerHTML = '编号 ' + article.id + ' · 发布于 ' + article.date +
 					' · 正文 ' + article.chars + ' 字、' + article.headings + ' 个标题。' +
 					'<a href="' + article.url + '" target="_blank" rel="noopener noreferrer">查看线上页面</a>';
@@ -300,6 +355,43 @@
 			schedulePreview();
 		});
 
+		el('title').addEventListener('input', () => {
+			if (!isEdit && !mdNameManuallyEdited && !uploadedMdName) {
+				el('mdName').value = safeMdBaseName(el('title').value);
+			}
+			markDirty();
+		});
+
+		el('mdName').addEventListener('input', () => {
+			mdNameManuallyEdited = el('mdName').value.trim() !== '';
+			markDirty();
+		});
+
+		el('generateExcerpt').addEventListener('click', async () => {
+			const button = el('generateExcerpt');
+			const markdown = el('mdBody').value;
+			if (!markdown.trim()) {
+				notice('请先填写正文，再生成摘要。', 'error');
+				return;
+			}
+			button.disabled = true;
+			button.textContent = '正在生成…';
+			try {
+				const data = await api('ai/excerpt', {
+					title: el('title').value.trim(),
+					markdown
+				});
+				el('excerpt').value = data.excerpt;
+				markDirty();
+				notice(data.ai ? '已由 AI 生成摘要，请检查后保存。' : '已根据正文生成摘要，你也可以继续手动调整。', 'success');
+			} catch (error) {
+				report(error);
+			} finally {
+				button.disabled = false;
+				button.textContent = '用 AI 生成摘要';
+			}
+		});
+
 		el('saveSide').addEventListener('click', () => save());
 		el('headDelete').addEventListener('click', event => {
 			event.preventDefault();
@@ -331,9 +423,11 @@
 				el('mdBody').value = reader.result;
 				uploadedMdName = file.name;
 				el('mdName').value = file.name;
+				mdNameManuallyEdited = true;
 				el('mdUploadName').textContent = '已选择: ' + file.name + ' (' + file.size + ' 字节)';
 				updateStats();
 				schedulePreview();
+				markDirty();
 				notice('已载入 ' + file.name + '，确认内容后点「发布文章」。', 'success');
 			};
 			reader.onerror = () => {
@@ -359,6 +453,9 @@
 		fillColumnRadios(isEdit && article ? article.column : '');
 		el('source').disabled = isEdit ? !el('sourceKeep').checked : true;
 		updateStats();
+		initialSnapshot = snapshot();
+		dirty = false;
+		bindDirtyTracking();
 
 		/* 刚发布完跳过来时给一条确认提示，随后把 created 参数清掉 */
 		const created = params.get('created');
