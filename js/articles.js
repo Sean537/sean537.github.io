@@ -513,7 +513,7 @@ function sortByDate(templates) {
 		var head = makeElement('div', 'column-nav-head');
 		head.append(
 			makeElement('span', 'kicker', key === 'essays' ? 'ESSAYS / 随笔板块' : 'COLUMN / 专栏'),
-			makeElement('h2', 'column-nav-title', COLUMNS[key].title)
+			makeElement('h2', 'column-nav-title', key === 'essays' ? '随笔板块' : COLUMNS[key].title)
 		);
 
 		var ol = makeElement('ol', 'column-nav-list');

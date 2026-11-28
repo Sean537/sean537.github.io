@@ -93,10 +93,12 @@ function inline(text) {
 		keep('<a href="mailto:' + mail + '">' + mail + '</a>'));
 
 	/* 强调 */
+	out = out.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+	out = out.replace(/___([^_\n]+)___/g, '<strong><em>$1</em></strong>');
 	out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 	out = out.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-	out = out.replace(/(^|[\s(（])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-	out = out.replace(/(^|[\s(（])_([^_\n]+)_/g, '$1<em>$2</em>');
+	out = out.replace(/(^|[\s(（、，。！？；：,.!?;:])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+	out = out.replace(/(^|[\s(（、，。！？；：,.!?;:])_([^_\n]+)_/g, '$1<em>$2</em>');
 	out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
 
 	/* 还原占位符 */
@@ -303,7 +305,7 @@ function renderList(lines) {
 		if (task) {
 			const checked = task[1].toLowerCase() === '[x]';
 			itemHtml = itemHtml.replace(/^(\[xX\]|\[[ x]\])\s*/, '');
-			itemHtml = '<span class="task-checkbox" aria-hidden="true">' + (checked ? '✓' : '') + '</span><span class="task-label' +
+			itemHtml = '<input class="task-checkbox" type="checkbox"' + (checked ? ' checked' : '') + ' disabled /><span class="task-label' +
 				(checked ? ' is-complete' : '') + '">' + itemHtml + '</span>';
 			html += '<li class="task-item">' + itemHtml + '</li>';
 			continue;

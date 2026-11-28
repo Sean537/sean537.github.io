@@ -174,34 +174,24 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .task-item {
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
+	gap: 6px;
 }
 
 .task-checkbox {
-	flex: 0 0 18px;
-	width: 18px;
-	height: 18px;
-	display: inline-grid;
-	place-items: center;
-	margin-top: 4px;
-	border: 1.5px solid var(--border-strong);
-	border-radius: 5px;
-	color: var(--on-blue);
-	background: var(--bg-elevated);
-	font-size: 12px;
-	font-weight: 800;
-	line-height: 1;
-}
-
-.task-item:has(.task-label.is-complete) .task-checkbox {
-	border-color: var(--blue);
-	background: var(--blue);
+	flex: 0 0 14px;
+	width: 14px;
+	height: 14px;
+	margin: 4px 0 0;
+	accent-color: var(--blue);
+	cursor: default;
 }
 
 .task-label.is-complete {
-	color: var(--text-3);
-	text-decoration: line-through;
-	text-decoration-thickness: 1px;
+	color: var(--text);
+}
+
+.article-body ul > .task-item::before {
+	display: none;
 }
 
 .pixel { font-family: var(--font-pixel); font-weight: 400; letter-spacing: .04em; }

@@ -111,7 +111,7 @@
 				<h3>关于 Markdown</h3>
 				<p>这篇文章也作为博客 Markdown 渲染功能的测试页。常见语法都可以直接使用，例如：</p>
 				<h4>强调与文字</h4>
-				<p>普通文字、<strong>粗体文字</strong>、*斜体文字*、*<strong>粗斜体文字</strong>*，以及 <del>删除线文字</del> 都可以正常显示。</p>
+				<p>普通文字、<strong>粗体文字</strong>、<em>斜体文字</em>、<strong><em>粗斜体文字</em></strong>，以及 <del>删除线文字</del> 都可以正常显示。</p>
 				<p>还可以使用 <code>行内代码</code>，或者在文字中加入反斜杠转义：*不会变成强调*。</p>
 				<h4>链接与图片</h4>
 				<p>可以跳转到 <a href="https://github.com/Sean537" target="_blank" rel="noopener noreferrer">山地奥斯卡537 的 GitHub</a>，也可以使用自动链接：</p>
@@ -125,7 +125,7 @@
 				<p>有序列表：</p>
 				<ol><li>阅读资料</li><li>动手实现</li><li>编写记录</li><li>分享和复盘</li></ol>
 				<p>任务列表：</p>
-				<ul><li>[x] 创建博客</li><li>[x] 接入 Markdown</li><li>[ ] 持续补充文章</li><li>[ ] 完善更多交互</li></ul>
+				<ul><li class="task-item"><input class="task-checkbox" type="checkbox" checked disabled /><span class="task-label is-complete">创建博客</span></li><li class="task-item"><input class="task-checkbox" type="checkbox" checked disabled /><span class="task-label is-complete">接入 Markdown</span></li><li class="task-item"><input class="task-checkbox" type="checkbox" disabled /><span class="task-label">持续补充文章</span></li><li class="task-item"><input class="task-checkbox" type="checkbox" disabled /><span class="task-label">完善更多交互</span></li></ul>
 				<p>嵌套列表：</p>
 				<ul><li><p>技术方向</p>
 				<ul><li>C++ 与终端应用</li><li>前端与网站建设</li><li>网络与服务器</li></ul></li><li><p>日常记录</p>

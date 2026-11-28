@@ -327,6 +327,12 @@ function listItem(li, marker, depth) {
 	const tail = [];
 	const nested = [];
 	let buffer = '';
+	const taskCheckbox = li.tag === 'li'
+		? li.children.find(child => child.tag === 'input' && /(?:^|\s)task-checkbox(?:\s|$)/.test(attr(child, 'class')))
+		: null;
+	if (taskCheckbox) {
+		marker = marker.replace(/^- /, attr(taskCheckbox, 'checked') !== '' ? '- [x] ' : '- [ ] ');
+	}
 
 	const flush = () => {
 		if (buffer.trim()) {
