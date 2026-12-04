@@ -173,17 +173,41 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .task-item {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	gap: 6px;
 }
 
 .task-checkbox {
-	flex: 0 0 14px;
-	width: 14px;
-	height: 14px;
-	margin: 4px 0 0;
-	accent-color: var(--blue);
+	box-sizing: border-box;
+	display: grid;
+	flex: 0 0 16px;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	appearance: none;
+	border: 1.5px solid var(--border-strong);
+	border-radius: 4px;
+	background: var(--bg-elevated);
 	cursor: default;
+}
+
+.task-checkbox:checked {
+	border-color: var(--blue);
+	background: var(--blue);
+}
+
+.task-checkbox:checked::after {
+	width: 4px;
+	height: 8px;
+	border: solid var(--on-blue);
+	border-width: 0 2px 2px 0;
+	content: '';
+	transform: translateY(-1px) rotate(45deg);
+}
+
+.task-checkbox:disabled {
+	opacity: 1;
 }
 
 .task-label.is-complete {
@@ -1565,7 +1589,7 @@ html[data-theme="dark"] .article-comments .utterances { background: #0f1013; }
 	border-radius: var(--radius-sm);
 	background: var(--bg-subtle);
 }
-.column-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.column-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .column-card-title { margin: 0; color: var(--text); font-size: 16px; }
 .column-card-count { color: var(--blue); font-family: var(--font-pixel); font-size: 12px; }
 .column-card-desc { margin: 8px 0 12px; color: var(--text-3); font-size: 13px; line-height: 1.75; }
@@ -1580,6 +1604,18 @@ html[data-theme="dark"] .article-comments .utterances { background: #0f1013; }
 .column-card-list a { color: var(--text-2); text-decoration: none; }
 .column-card-list a:hover { color: var(--blue); }
 .column-card-list .date { flex: none; color: var(--text-3); font-size: 12px; }
+.column-card-open { color: var(--blue); font-size: 12px; text-decoration: none; white-space: nowrap; }
+.column-card-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.article-sort-label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 13px; white-space: nowrap; }
+.article-sort-label select {
+	padding: 8px 30px 8px 11px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--bg-elevated);
+	color: var(--text);
+	cursor: pointer;
+}
 
 /* 置顶文章（概述内） */
 .pinned-list {
@@ -1806,6 +1842,21 @@ a.contact-cell:hover > svg { transform: translate(2px, -2px); }
 	color: #fff;
 	box-shadow: 0 30px 100px rgba(0, 0, 0, .5);
 }
+.image-preview-dialog[open] { animation: image-preview-open .28s var(--ease-spring) both; }
+.image-preview-dialog[open]::backdrop { animation: image-preview-backdrop .28s ease-out both; }
+.image-preview-dialog[open] img { animation: image-preview-image-open .36s var(--ease-spring) both; }
+@keyframes image-preview-open {
+	from { opacity: 0; transform: scale(.92); }
+	to { opacity: 1; transform: scale(1); }
+}
+@keyframes image-preview-image-open {
+	from { opacity: 0; transform: scale(.88); }
+	to { opacity: 1; transform: scale(1); }
+}
+@keyframes image-preview-backdrop {
+	from { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0); }
+	to { background: rgba(0, 0, 0, .76); backdrop-filter: blur(12px); }
+}
 .image-preview-dialog::backdrop { background: rgba(0, 0, 0, .76); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .image-preview-dialog img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(94dvh - 110px); margin: 0 auto; object-fit: contain; border-radius: 8px; }
 .image-preview-caption { margin: 13px 0 0; color: rgba(255, 255, 255, .72); font-size: 13px; text-align: center; }
@@ -1903,6 +1954,7 @@ a.contact-cell:hover > svg { transform: translate(2px, -2px); }
 
 	.blog-tools { flex-direction: column; align-items: stretch; }
 	.search-box { max-width: none; }
+	.article-sort-label { justify-content: space-between; }
 
 	.image-preview-dialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: 92dvh; padding: 54px 12px 18px; border-radius: 14px; }
 	.image-preview-dialog img { max-height: calc(92dvh - 105px); }

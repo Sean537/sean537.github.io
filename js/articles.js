@@ -52,7 +52,7 @@
 			imgNotes.push(cap.textContent || '');
 		});
 		var key = columnOf(template);
-		var column = key && COLUMNS[key] ? COLUMNS[key].title : '';
+		var column = columnTitle(key);
 		return {
 			title: template.dataset.title || '',
 			excerpt: template.dataset.excerpt || '',
@@ -235,12 +235,32 @@
 		return svg;
 	}
 
-/* 文章列表按编号自新至旧（编号大的在前，即新文章优先）；置顶不改变完整列表顺序 */
-function sortByDate(templates) {
-    return templates.slice().sort(function (first, second) {
-        return Number(second.dataset.articleId) - Number(first.dataset.articleId);
-    });
-}
+	function sortByNumber(templates) {
+		return templates.slice().sort(function (first, second) {
+			return Number(second.dataset.articleId) - Number(first.dataset.articleId);
+		});
+	}
+
+	function sortByDate(templates) {
+		return templates.slice().sort(function (first, second) {
+			return second.dataset.date.localeCompare(first.dataset.date) ||
+				Number(second.dataset.articleId) - Number(first.dataset.articleId);
+		});
+	}
+
+	function columnTitle(key) {
+		return key === 'essays' ? '随笔' : (COLUMNS[key] ? COLUMNS[key].title : '');
+	}
+
+	function columnDescription(key) {
+		return key === 'essays'
+			? '收录没有归入专栏的独立文章，记录项目之外的见闻、思考与沿途手记。'
+			: (COLUMNS[key] ? COLUMNS[key].desc : '');
+	}
+
+	function columnHref(key) {
+		return siteBasePath() + 'blogs/columns/' + encodeURIComponent(key) + '/';
+	}
 
 	function columnOf(template) {
 		var key = template.dataset.column;
@@ -262,22 +282,32 @@ function sortByDate(templates) {
 	function renderArticleList(templates) {
 		var articleBase = articleList.dataset.articleBase || './';
 		var limit = parseInt(articleList.dataset.articleLimit, 10);
-		var sorted = sortByDate(templates);
-		var fragment = document.createDocumentFragment();
-		var shown = 0;
+		var columnPage = articleList.dataset.columnPage;
+		if (columnPage !== 'essays' && !COLUMNS[columnPage]) columnPage = '';
+		var items = templates.filter(function (template) {
+			return /^\d+$/.test(template.dataset.articleId) &&
+				(!columnPage || columnOf(template) === columnPage);
+		});
+		var searchIndex = Object.create(null);
+		buildSearchIndex(items).forEach(function (item) {
+			searchIndex[item.template.dataset.articleId] = item;
+		});
+		var search = document.querySelector('[data-article-search]');
+		var sortControl = document.querySelector('[data-article-sort]');
+		var empty = document.querySelector('[data-article-empty]');
+		var count = document.querySelector('[data-article-count]');
 
-		sorted.forEach(function (template) {
+		function sortedItems() {
+			var sorted = sortControl && sortControl.value === 'date'
+				? sortByDate(items)
+				: sortByNumber(items);
+			return isNaN(limit) ? sorted : sorted.slice(0, limit);
+		}
+
+		function makeCard(template) {
 			var articleId = template.dataset.articleId;
-			if (!/^\d+$/.test(articleId)) {
-				return;
-			}
-			if (!isNaN(limit) && shown >= limit) {
-				return;
-			}
-
 			var article = makeElement('article', 'article-preview card');
 			article.dataset.articleId = articleId;
-			/* 编号沿用 blogs 文件夹编号（1 为最早），列表顺序按编号自新至旧 */
 			var number = makeElement('span', 'article-preview-number', String(articleId).padStart(2, '0'));
 			var content = makeElement('div', 'article-preview-content');
 			var header = makeElement('div', 'article-preview-meta');
@@ -296,38 +326,23 @@ function sortByDate(templates) {
 			header.append(time, tags);
 
 			var column = columnOf(template);
-			if (column) {
-				var badge = makeElement('span', 'article-preview-column', COLUMNS[column].title);
+			if (columnTitle(column)) {
+				var badge = makeElement('a', 'article-preview-column', columnTitle(column));
+				badge.href = columnHref(column);
 				header.appendChild(badge);
 			}
 
 			title.appendChild(titleLink);
 			content.append(header, title, excerpt, readLink);
 			article.append(number, content);
-			fragment.appendChild(article);
-			shown += 1;
-		});
-
-		articleList.replaceChildren(fragment);
-		articleList.setAttribute('aria-busy', 'false');
-
-		var count = document.querySelector('[data-article-count]');
-		var search = document.querySelector('[data-article-search]');
-		var empty = document.querySelector('[data-article-empty]');
-
-		if (count) {
-			count.textContent = String(sorted.length).padStart(2, '0');
+			return article;
 		}
-		var sItems = sorted.filter(function (t) { return /^\d+$/.test(t.dataset.articleId); });
-		if (!isNaN(limit)) sItems = sItems.slice(0, limit);
-		var sIndex = buildSearchIndex(sItems);
 
 		function applyListSearch(query) {
 			var visible = 0;
-			var cards = Array.from(articleList.querySelectorAll('.article-preview'));
-			cards.forEach(function (article, i) {
-				var item = sIndex[i];
-				var matches = !item || !query || searchHit(item.hay, query);
+			Array.from(articleList.querySelectorAll('.article-preview')).forEach(function (article) {
+				var item = searchIndex[article.dataset.articleId];
+				var matches = !!item && searchHit(item.hay, query);
 				article.hidden = !matches;
 				var excerpt = article.querySelector('.article-preview-excerpt');
 				if (excerpt && item) {
@@ -343,10 +358,32 @@ function sortByDate(templates) {
 			if (empty) empty.hidden = visible !== 0 || !query;
 		}
 
+		function renderCards() {
+			var fragment = document.createDocumentFragment();
+			sortedItems().forEach(function (template) {
+				fragment.appendChild(makeCard(template));
+			});
+			articleList.replaceChildren(fragment);
+			applyListSearch(search ? search.value.trim() : '');
+		}
+
+		articleList.setAttribute('aria-busy', 'false');
+		if (count) count.textContent = String(items.length).padStart(2, '0');
+
+		if (columnPage) {
+			var title = document.querySelector('[data-column-title]');
+			var description = document.querySelector('[data-column-description]');
+			if (title) title.textContent = columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage);
+			if (description) description.textContent = columnDescription(columnPage);
+			document.title = (columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage)) + ' - 山地奥斯卡537';
+		}
+		renderCards();
+
 		if (search) {
 			search.placeholder = '搜索标题、标签、专栏、内容或图片备注';
 			search.addEventListener('input', function () { applyListSearch(search.value.trim()); });
 		}
+		if (sortControl) sortControl.addEventListener('change', renderCards);
 		/* 顶栏搜索在有列表页时同步过滤列表 */
 		document.addEventListener('site-search:query', function (e) {
 			var q = (e.detail && e.detail.query) || '';
@@ -391,7 +428,7 @@ function sortByDate(templates) {
 				var head = makeElement('div', 'column-card-head');
 				var title = makeElement('h3', 'column-card-title');
 				var count = makeElement('span', 'column-card-count', list.length + ' 篇');
-				var desc = makeElement('p', 'column-card-desc', COLUMNS[key].desc);
+				var desc = makeElement('p', 'column-card-desc', columnDescription(key));
 				var ol = makeElement('ol', 'column-card-list');
 
 				list.forEach(function (item) {
@@ -403,8 +440,10 @@ function sortByDate(templates) {
 					ol.appendChild(li);
 				});
 
-				title.appendChild(document.createTextNode(COLUMNS[key].title));
-				head.append(title, count);
+				title.appendChild(document.createTextNode(columnTitle(key)));
+				var openLink = makeElement('a', 'column-card-open', '进入专栏 →');
+				openLink.href = columnHref(key);
+				head.append(title, openLink, count);
 				card.append(head, desc, ol);
 				fragment.appendChild(card);
 			});
@@ -439,8 +478,8 @@ function sortByDate(templates) {
 					);
 
 					var column = columnOf(item);
-					if (column) {
-						card.appendChild(makeElement('span', 'pinned-card-column', COLUMNS[column].title));
+					if (columnTitle(column)) {
+						card.appendChild(makeElement('span', 'pinned-card-column', columnTitle(column)));
 					}
 
 					pinFragment.appendChild(card);
@@ -484,9 +523,11 @@ function sortByDate(templates) {
 
 	/* 有文章的专栏，按最早一篇的时间正序排列 */
 	function orderedColumnKeys(templates) {
-		return columnKeys.filter(function (key) {
+		var keys = columnKeys.filter(function (key) {
 			return articlesOfColumn(templates, key).length > 0;
-		}).sort(function (a, b) {
+		});
+		if (articlesOfColumn(templates, 'essays').length) keys.push('essays');
+		return keys.sort(function (a, b) {
 			return articlesOfColumn(templates, a)[0].dataset.date
 				.localeCompare(articlesOfColumn(templates, b)[0].dataset.date);
 		});
@@ -702,7 +743,7 @@ function sortByDate(templates) {
 
 	function renderArticle(templates) {
 		var articleId = articleView.dataset.articleView;
-		var sorted = sortByDate(templates);
+		var sorted = sortByNumber(templates);
 		var template = null;
 		var position = -1;
 

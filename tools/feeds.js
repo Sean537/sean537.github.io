@@ -243,14 +243,27 @@ function buildRss(articles, columns) {
 	].join('\n');
 }
 
-function buildSitemap(articles) {
+function buildSitemap(articles, columns) {
 	const newest = articles.length ? articles[0].date : '';
 
 	const urls = [
 		{ loc: SITE + '/', lastmod: newest, changefreq: 'weekly', priority: '1.0' },
 		{ loc: SITE + '/blogs/', lastmod: newest, changefreq: 'weekly', priority: '0.8' },
 		{ loc: SITE + '/steve-jobs/', lastmod: newest, changefreq: 'monthly', priority: '0.7' }
-	].concat(articles.map(article => ({
+	].concat(Array.from(columns || [], ([key]) => key).concat(
+		articles.some(article => !article.column) ? ['essays'] : []
+	).map(key => {
+		const targetArticles = key === 'essays'
+			? articles.filter(article => !article.column)
+			: articles.filter(article => article.column === key);
+		if (!targetArticles.length) return null;
+		return {
+			loc: SITE + '/blogs/columns/' + encodeURIComponent(key) + '/',
+			lastmod: targetArticles[0].date,
+			changefreq: 'monthly',
+			priority: '0.7'
+		};
+	}).filter(Boolean), articles.map(article => ({
 		loc: article.url,
 		lastmod: article.date,
 		changefreq: 'monthly',
@@ -281,7 +294,7 @@ function syncFeeds(root, options) {
 	const columns = buildColumnMap(root);
 	const files = [
 		{ file: 'rss.xml', text: buildRss(articles, columns) },
-		{ file: 'sitemap.xml', text: buildSitemap(articles) }
+		{ file: 'sitemap.xml', text: buildSitemap(articles, columns) }
 	];
 
 	files.forEach(entry => {

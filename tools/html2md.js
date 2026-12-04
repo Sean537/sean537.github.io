@@ -331,7 +331,8 @@ function listItem(li, marker, depth) {
 		? li.children.find(child => child.tag === 'input' && /(?:^|\s)task-checkbox(?:\s|$)/.test(attr(child, 'class')))
 		: null;
 	if (taskCheckbox) {
-		marker = marker.replace(/^- /, attr(taskCheckbox, 'checked') !== '' ? '- [x] ' : '- [ ] ');
+		const checked = Object.prototype.hasOwnProperty.call(taskCheckbox.attrs, 'checked');
+		marker = marker.replace(/^- /, checked ? '- [x] ' : '- [ ] ');
 	}
 
 	const flush = () => {

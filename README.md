@@ -23,7 +23,7 @@
 
 - **设计**：苹果式排版与留白 × Minecraft 像素细节，主题色为 Apple Blue
 - **三态主题**：跟随系统 / 浅色 / 深色，默认跟随系统偏好，手动选择保存在本地，切换无闪烁
-- **博客专栏**：文章可归入专栏，专栏内自动生成上一篇 / 下一篇，并在文章顶部显示专栏导航
+- **博客专栏**：文章可归入专栏，每个专栏有独立文章页与简介；专栏内自动生成上一篇 / 下一篇，并在文章顶部显示专栏导航
 - **阅读体验**：文章页目录（宽屏左侧浮动、自动跟随滚动高亮 + 阅读进度；窄屏自动排到「专栏」下方、正文上方）、代码块一键复制、复制本文链接
 - **博客概览**：博客首页先给出文章数、专栏数、正文总字数、专栏入口与置顶文章，再列出全部文章
 - **友情链接**：首页底部「串门」区块，新增友链只需复制一个卡片
@@ -94,6 +94,7 @@ node tools/admin-server.js
 ├── blogs/
 │   ├── index.html        # 博客列表页（含博客概览、专栏与文章索引）
 │   ├── articles.html     # 文章数据源（唯一入口，含新增文章说明）
+│   ├── columns/          # 分类独立文章页（columns/essays/、columns/cpp/、columns/tools/）
 │   ├── 1/index.html      # 第 1 篇文章（data-article-view="1"，正文 HTML 另存了同名 .md）
 │   ├── 2/index.html      # 第 2 篇文章（data-article-view="2"，正文 HTML 另存了同名 .md）
 │   ├── 3/                # 第 3 篇文章（Markdown 源文 + index.html）
@@ -108,7 +109,7 @@ node tools/admin-server.js
 
 ## 如何写一篇新博客
 
-文章数据统一维护在 `blogs/articles.html` 的 `<template>` 中，首页预览、博客索引和文章正文都会自动读取。文章编号沿用 `blogs/<id>/` 目录编号（`1` 为最早），列表始终按日期自新至旧排列，而**专栏内部是正序**（从最早的一篇开始读）。
+文章数据统一维护在 `blogs/articles.html` 的 `<template>` 中，首页预览、博客索引、专栏页和文章正文都会自动读取。博客索引可按文章编号或发布日期排序；每个专栏页只显示归入该专栏的文章，并提供搜索、排序、名称和简介。现有分类页为 `/blogs/columns/essays/`、`/blogs/columns/cpp/` 与 `/blogs/columns/tools/`。文章编号沿用 `blogs/<id>/` 目录编号（`1` 为最早），博客索引默认按编号倒序，专栏内部按日期正序（从最早的一篇开始读）。
 
 ### 一行命令：Markdown → 文章页面
 
@@ -219,7 +220,7 @@ node tools/add-article.js --sync-feeds
 | `data-date` | 是 | 发布日期，决定列表排序（自新至旧） |
 | `data-excerpt` | 是 | 摘要，显示在首页预览、博客索引与 meta description |
 | `data-tags` | 是 | 标签，英文逗号分隔 |
-| `data-column` | 否 | 所属专栏 key；填了才会生成专栏导航与专栏内翻页 |
+| `data-column` | 否 | 所属专栏 key；填了才会生成专栏导航、专栏内翻页，并出现在对应的独立专栏页 |
 | `data-pinned` | 否 | 填 `data-pinned="1"` 即在博客首页「置顶文章」中收录，最多取 3 篇 |
 | `data-source` | 否 | 原始出处链接（如 cnblogs 地址），保留来源出处 |
 
@@ -361,9 +362,9 @@ node tools/admin-server.js --port 5000
 
 | 功能 | 实现位置 | 说明 |
 | --- | --- | --- |
-| 专栏 | `js/articles.js` 的 `COLUMNS` | 顶部定义 key / 标题 / 简介；文章用 `data-column` 关联 |
+| 专栏 | `js/articles.js` 的 `COLUMNS` | 顶部定义 key / 标题 / 简介；文章用 `data-column` 关联，独立页放在 `blogs/columns/<key>/` |
 | 专栏内翻页 | `js/articles.js` | 只在同专栏内按日期取相邻文章，随笔文章不显示翻页区 |
-| 专栏排序 | `js/articles.js` | 专栏内文章按时间**正序**（自前到后，最早的在前，编号 01、02…）；专栏卡片本身按最早一篇的时间排列。首页 / 博客页的文章列表仍是新→旧 |
+| 专栏排序 | `js/articles.js` | 专栏内文章按时间**正序**（自前到后，最早的在前，编号 01、02…）；专栏卡片本身按最早一篇的时间排列。博客索引和专栏页可切换按编号或日期倒序 |
 | 左侧目录 | `js/articles.js` | 收集正文 h2–h6 生成锚点，滚动时高亮当前小节并显示阅读进度；桌面端 sticky，窄屏时自动挪到「专栏」下方、正文上方 |
 | 无目录布局 | `js/articles.js` + `css/main.css` | 没有小标题的短文隐藏目录，布局同时收成单列并居中，正文不会挤进目录栏 |
 | 代码复制 | `js/code-highlight.js` | 为每个 `pre` 注入左上语言标签与右上角复制按钮，文本从 `code` 元素读取，不含按钮本身 |
@@ -371,7 +372,7 @@ node tools/admin-server.js --port 5000
 | 博客概览 | `blogs/articles.html` 的 `data-article-intro` 模板 | 渲染文章数 / 专栏数 / 正文总字数（中日韩按字、其余按单词计）、专栏卡片与置顶文章 |
 | 置顶文章 | `blogs/articles.html` + `js/articles.js` | 模板上 `data-pinned="1"` 的文章，最多 3 篇，按日期从新到旧；一篇未置顶时整段隐藏 |
 | RSS 订阅 | `rss.xml` + `tools/feeds.js` | 全文输出（`content:encoded`），每条带作者、分类（标签 + 所属专栏）与摘要；各页面 `<head>` 里有 `rel="alternate"` 自动发现，浏览器可直接订阅 |
-| 站点地图 | `sitemap.xml` + `tools/feeds.js` | 首页 / 博客页 / 每篇文章各一条 `<url>`，均带 `<lastmod>`（文章取自身日期，首页取最新文章日期） |
+| 站点地图 | `sitemap.xml` + `tools/feeds.js` | 首页 / 博客页 / 每个有内容的分类页 / 每篇文章各一条 `<url>`，均带 `<lastmod>` |
 
 文章数据源只写在 `blogs/articles.html` 一处：新增文章时正文用 `tools/add-article.js` 生成模板，专栏归属用 `data-column` 补一个属性即可，其余页面（首页预览、博客列表、文章页目录与翻页）都会自动跟上。
 

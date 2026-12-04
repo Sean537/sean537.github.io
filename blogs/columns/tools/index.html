@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>工具与协作 - 山地奥斯卡537</title>
+	<meta name="description" content="把开发流程交给工具：版本控制、写作与自动化。" />
+	<script>
+		(function () {
+			try {
+				var mode = localStorage.getItem('sean537-theme');
+				if (mode !== 'light' && mode !== 'dark') mode = 'system';
+				var resolved = mode === 'system'
+					? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+					: mode;
+				document.documentElement.setAttribute('data-theme', resolved);
+				document.documentElement.setAttribute('data-theme-mode', mode);
+			} catch (e) { }
+		}());
+	</script>
+	<link rel="stylesheet" href="../../../css/main.css" />
+</head>
+<body>
+	<header class="site-nav" data-nav>
+		<div class="nav-inner">
+			<a class="nav-brand" href="../../../"><span class="brand-mark" aria-hidden="true"><img src="https://cdn.imgos.cn/vip/2025/05/27/6835cc6e1b3aa.png" alt="" width="36" height="36" /></span><span>山地奥斯卡537</span></a>
+			<nav class="nav-links" aria-label="主导航">
+				<a href="../../../">首页</a>
+				<a href="../../">博客</a>
+				<a href="./" class="is-active">工具与协作</a>
+			</nav>
+			<div class="nav-actions">
+				<button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="切换深色模式">
+					<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>
+					<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+					<svg class="icon-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4Z" fill="currentColor" stroke="none"/></svg>
+				</button>
+				<button class="icon-btn nav-burger" type="button" data-menu-toggle aria-expanded="false" aria-label="打开菜单">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+				</button>
+			</div>
+		</div>
+		<nav class="nav-menu" data-menu aria-label="移动端导航">
+			<a href="../../../">首页</a>
+			<a href="../../">博客索引</a>
+			<a href="../cpp/">C++ 编程实践</a>
+		</nav>
+	</header>
+	<main>
+		<section class="blog-hero">
+			<div class="container">
+				<div class="section-head">
+					<p class="section-kicker">COLUMN / 专栏</p>
+					<h1 data-column-title>工具与协作</h1>
+					<p class="section-desc" data-column-description>把开发流程交给工具：版本控制、写作与自动化。</p>
+				</div>
+			</div>
+		</section>
+		<section class="section" style="padding-top:24px">
+			<div class="container">
+				<div class="blog-tools">
+					<div class="blog-tools-bar">
+						<label class="search-box" for="article-search">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+							<input id="article-search" type="search" data-article-search placeholder="搜索本专栏文章" autocomplete="off" />
+						</label>
+						<label class="article-sort-label" for="article-sort">排序
+							<select id="article-sort" data-article-sort>
+								<option value="number">按编号（新到旧）</option>
+								<option value="date">按日期（新到旧）</option>
+							</select>
+						</label>
+					</div>
+				</div>
+				<div class="article-feed" data-article-list data-article-base="../../" data-column-page="tools" aria-live="polite" aria-busy="true">
+					<p class="article-feed-status">正在整理专栏文章…</p>
+				</div>
+				<p class="article-empty" data-article-empty hidden>没有找到匹配的文章。</p>
+			</div>
+		</section>
+	</main>
+	<footer class="site-footer">
+		<div class="container footer-bottom">
+			<a href="../../">返回博客索引</a>
+			<span>版权所有 © 2023-2026 山地奥斯卡537</span>
+		</div>
+	</footer>
+	<script src="../../../js/theme.js"></script>
+	<script src="../../../js/main.js"></script>
+	<script src="../../../js/articles.js?v=20261205"></script>
+</body>
+</html>

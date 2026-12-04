@@ -107,7 +107,12 @@
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
 							<input id="article-search" type="search" data-article-search placeholder="搜索标题、标签、专栏、内容或图片备注" autocomplete="off" />
 						</label>
-						<span class="mono" style="color:var(--text-3); font-size:13px">最新记录 ↓</span>
+						<label class="article-sort-label" for="article-sort">排序
+							<select id="article-sort" data-article-sort>
+								<option value="number">按编号（新到旧）</option>
+								<option value="date">按日期（新到旧）</option>
+							</select>
+						</label>
 					</div>
 				</div>
 
@@ -155,6 +160,6 @@
 
 	<script src="../js/theme.js"></script>
 	<script src="../js/main.js"></script>
-	<script src="../js/articles.js?v=20261129"></script>
+	<script src="../js/articles.js?v=20261205"></script>
 </body>
 </html>
