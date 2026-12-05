@@ -2,10 +2,10 @@
 <!-- 本文件由 tools/feeds.js 从 blogs/articles.html 自动生成，请勿手工编辑 -->
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
 	<channel>
-		<title>山地奥斯卡537 - 求知若饥，虚心若愚。</title>
-		<link>https://www.ithink537.top/</link>
+		<title>537的科技树 - 山地奥斯卡537</title>
+		<link>https://www.ithink537.top/blogs/</link>
 		<atom:link href="https://www.ithink537.top/rss.xml" rel="self" type="application/rss+xml" />
-		<description><![CDATA[山地奥斯卡537（Sean537）的个人主页与博客：项目记录、辞赋随笔与沿途思考。]]></description>
+		<description><![CDATA[537的科技树：技术实践、工具协作、辞赋随笔与沿途思考。]]></description>
 		<language>zh-CN</language>
 		<managingEditor>wushaoquan666@outlook.com (山地奥斯卡537)</managingEditor>
 		<webMaster>wushaoquan666@outlook.com (山地奥斯卡537)</webMaster>
@@ -337,7 +337,7 @@ git log origin/main --oneline  # 查看远程分支的提交</code></pre>
 				<p>发生冲突时，Git会在文件中标记冲突：</p>
 				<pre data-lang="python"><code class="language-python">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
 print(”Hello from Alice!“)
-=======
+&#61;======
 print(”Hello from Bob!“)
 &gt;&gt;&gt;&gt;&gt;&gt;&gt; feature-branch</code></pre>
 				<p>你需要：</p>
@@ -687,21 +687,21 @@ void functionName();    //声明函数（不包含定义）</code></pre></blockq
 				<h3>C++头文件</h3>
 				<ul><li>无后缀（如iostream）或<code>.hpp</code>后缀</li><li>仅C++可用</li></ul>
 				<blockquote><p>内容即包含函数声明又包含函数定义，还支持更多C++特性，例如模板、命名空间等。如：</p>
-				<pre data-lang="cpp"><code class="language-cpp">// Example.hpp  
+				<pre data-lang="cpp"><code class="language-cpp">// Example.hpp
 #pragma once  //避免重复包含（也可以使用#ifndef）
 
-#include &lt;string&gt;  
+#include &lt;string&gt;
 
-class Example {  
-    public:  
-        void print(const std::string&amp; message);  
-    private:  
-        int count;  
-};  
+class Example {
+    public:
+        void print(const std::string&amp; message);
+    private:
+        int count;
+};
 
-// 内联函数实现  
-inline void Example::print(const std::string&amp; message) {  
-    std::cout &lt;&lt; message &lt;&lt; std::endl;  
+// 内联函数实现
+inline void Example::print(const std::string&amp; message) {
+    std::cout &lt;&lt; message &lt;&lt; std::endl;
 }</code></pre></blockquote>
 				<h3>命名空间</h3>
 				<p>接下来是这段代码：</p>

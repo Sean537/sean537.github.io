@@ -1,4 +1,4 @@
-/* RSS / sitemap 生成器：唯一数据源是 blogs/articles.html 里的 <template>。
+/* RSS / sitemap 生成器：元数据来自 blogs/articles.html，正文来自文章自己的 index.html。
  *
  * 直接调用：
  *   node tools/feeds.js            重建 rss.xml 与 sitemap.xml
@@ -8,7 +8,8 @@
  *   syncFeeds(ROOT);
  *
  * 设计要点：
- *   - 一切从 blogs/articles.html 推导，因此手工改过正文后重新同步即可，不会漏更新；
+ *   - 从 blogs/articles.html 读取元数据，并从 blogs/<id>/index.html 读取正文；
+ *     手工修改文章页正文后重新同步即可更新 RSS；
  *   - 只用 Node 内置模块，无第三方依赖。
  */
 'use strict';
@@ -18,8 +19,9 @@ const path = require('path');
 
 const SITE = 'https://www.ithink537.top';
 const SITE_NAME = '山地奥斯卡537';
+const BLOG_NAME = '537的科技树';
 const SITE_TAGLINE = '求知若饥，虚心若愚。';
-const SITE_DESC = '山地奥斯卡537（Sean537）的个人主页与博客：项目记录、辞赋随笔与沿途思考。';
+const SITE_DESC = '537的科技树：技术实践、工具协作、辞赋随笔与沿途思考。';
 const AUTHOR_NAME = '山地奥斯卡537';
 const AUTHOR_EMAIL = 'wushaoquan666@outlook.com';
 const LOGO = SITE + '/537logo.png';
@@ -126,7 +128,7 @@ function extractBody(inner) {
 	return range ? inner.slice(range.from, range.close).trim() : '';
 }
 
-/* 解析 blogs/articles.html，返回按时间自新至旧排列的文章列表 */
+/* 解析索引元数据，并从每篇文章的静态页面读取正文。 */
 function readArticles(root) {
 	const html = readText(path.join(root, 'blogs', 'articles.html'));
 	const articles = [];
@@ -145,8 +147,6 @@ function readArticles(root) {
 
 		const openTag = html.slice(start, tagEnd);
 		const end = html.indexOf('</template>', tagEnd);
-		const inner = end === -1 ? '' : html.slice(tagEnd + 1, end);
-
 		cursor = end === -1 ? tagEnd + 1 : end + 1;
 
 		const attrs = {};
@@ -158,6 +158,15 @@ function readArticles(root) {
 			continue;
 		}
 
+		const pagePath = path.join(root, 'blogs', attrs['article-id'], 'index.html');
+		if (!fs.existsSync(pagePath)) {
+			throw new Error('找不到文章静态页面：' + path.relative(root, pagePath));
+		}
+		const body = extractBody(readText(pagePath));
+		if (!body) {
+			throw new Error('文章静态页面缺少正文：' + path.relative(root, pagePath));
+		}
+
 		articles.push({
 			id: attrs['article-id'],
 			title: attrs.title || '',
@@ -167,8 +176,9 @@ function readArticles(root) {
 			column: attrs.column || '',
 			pinned: attrs.pinned === '1',
 			source: attrs.source || '',
+			wordCount: Number(attrs['word-count']) || 0,
 			url: SITE + '/blogs/' + attrs['article-id'] + '/',
-			body: extractBody(inner)
+			body
 		});
 	}
 
@@ -218,8 +228,8 @@ function buildRss(articles, columns) {
 		'<!-- 本文件由 tools/feeds.js 从 blogs/articles.html 自动生成，请勿手工编辑 -->',
 		'<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">',
 		'\t<channel>',
-		'\t\t<title>' + SITE_NAME + ' - ' + SITE_TAGLINE + '</title>',
-		'\t\t<link>' + SITE + '/</link>',
+		'\t\t<title>' + BLOG_NAME + ' - ' + SITE_NAME + '</title>',
+		'\t\t<link>' + SITE + '/blogs/</link>',
 		'\t\t<atom:link href="' + SITE + '/rss.xml" rel="self" type="application/rss+xml" />',
 		'\t\t<description>' + cdata(SITE_DESC) + '</description>',
 		'\t\t<language>zh-CN</language>',

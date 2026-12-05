@@ -1,7 +1,7 @@
 /* HTML → Markdown 转换器：md2html.js 的逆向
  *
  * 用途：
- *   把 blogs/articles.html 里 <div class="article-body"> 的正文 HTML 还原成
+ *   把 blogs/<id>/index.html 里 <div class="article-body"> 的正文 HTML 还原成
  *   可编辑的 Markdown 源文，早期手写 HTML 的文章（1、2 号）也能进入
  *   「管理台改 Markdown」的流程。
  *
@@ -579,8 +579,8 @@ const HELP = [
 	'  node tools/html2md.js <id> --force            覆盖已存在的同名文件',
 	'  node tools/html2md.js <id> --stdout           只打印，不写文件',
 	'',
-	'文章正文来自 blogs/articles.html 的 <div class="article-body">；',
-	'改完 Markdown 后用 node tools/manage.js update <id> <md 文件> 写回模板。'
+	'文章正文来自 blogs/<id>/index.html 的 <div class="article-body">；',
+	'改完 Markdown 后用 node tools/manage.js update <id> <md 文件> 写回文章页。'
 ].join('\n');
 
 if (require.main === module) {
@@ -610,7 +610,7 @@ if (require.main === module) {
 		console.log('  正文 HTML : ' + article.body.length + ' 字符');
 		console.log('  Markdown  : ' + markdown.length + ' 字符 / ' + markdown.split('\n').filter(line => line.trim()).length + ' 行');
 		console.log('  已写出    : ' + file);
-		console.log('  下一步    : node tools/manage.js update ' + id + ' ' + file + '   （把改动写回模板区）');
+		console.log('  下一步    : node tools/manage.js update ' + id + ' ' + file + '   （把改动写回文章页）');
 	} catch (error) {
 		console.error('错误: ' + error.message);
 		process.exit(1);

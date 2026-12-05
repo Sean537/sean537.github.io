@@ -51,7 +51,7 @@
 	async function sync() {
 		try {
 			const result = await run(['sync']);
-			notice('已按 blogs/articles.html 重建 rss.xml 与 sitemap.xml。', 'success');
+			notice('已按文章元数据与静态正文重建 rss.xml 与 sitemap.xml。', 'success');
 			await refresh();
 			return result;
 		} catch (error) {

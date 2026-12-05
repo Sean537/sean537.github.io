@@ -11,6 +11,19 @@
 	var currentIndex = 0;
 	var trigger;
 
+	function icon(paths) {
+		var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('viewBox', '0 0 24 24');
+		svg.setAttribute('aria-hidden', 'true');
+		svg.classList.add('image-preview-icon');
+		paths.forEach(function (data) {
+			var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+			path.setAttribute('d', data);
+			svg.appendChild(path);
+		});
+		return svg;
+	}
+
 	function createDialog() {
 		if (dialog) {
 			return;
@@ -24,19 +37,19 @@
 		close.className = 'image-preview-close';
 		close.type = 'button';
 		close.setAttribute('aria-label', '关闭图片预览');
-		close.textContent = '×';
+		close.appendChild(icon(['M18 6 6 18', 'm6 6 12 12']));
 
 		previous = document.createElement('button');
 		previous.className = 'image-preview-nav image-preview-previous';
 		previous.type = 'button';
 		previous.setAttribute('aria-label', '上一张图片');
-		previous.textContent = '‹';
+		previous.appendChild(icon(['m15 18-6-6 6-6']));
 
 		next = document.createElement('button');
 		next.className = 'image-preview-nav image-preview-next';
 		next.type = 'button';
 		next.setAttribute('aria-label', '下一张图片');
-		next.textContent = '›';
+		next.appendChild(icon(['m9 18 6-6-6-6']));
 
 		previewImage = document.createElement('img');
 		caption = document.createElement('p');

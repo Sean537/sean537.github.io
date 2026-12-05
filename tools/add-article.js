@@ -11,7 +11,7 @@
  * 选项：
  *   --column=<key>   归入 js/articles.js 中定义的专栏（可选）
  *   --source=<url>   原始出处链接，例如首发在博客园（可选，文章页会显示「本文首发于 …」）
- *   --only-templates 只重建 blogs/articles.html 里的模板，不动文章页
+ *   --only-templates 只更新 blogs/articles.html 元数据，不动已有静态文章页
  *   --no-feeds       跳过 rss.xml / sitemap.xml 同步
  *
  * 另有两个独立模式（不需要其它参数）：
@@ -19,8 +19,8 @@
  *   node tools/add-article.js --list-columns  列出可用专栏
  *
  * 工具会做四件事：
- *   1. 复制 blogs/2/index.html 生成 blogs/<id>/index.html（改写 data-article-view）
- *   2. 把转换后的正文插入 blogs/articles.html 的模板区
+ *   1. 复制文章页框架，并将转换后的完整正文写入 blogs/<id>/index.html
+ *   2. 把文章元数据插入 blogs/articles.html（不存储正文）
  *   3. 按模板区重建 rss.xml（新增 <item>，含全文与分类）和 sitemap.xml（新增 <url> 与 lastmod）
  *   4. 打印生成结果与订阅地址
  *
@@ -30,8 +30,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { convert, indentBody } = require('./md2html.js');
-const { syncFeeds, buildColumnMap, SITE } = require('./feeds.js');
+const { convert, indentBody, countWordsFromHtml } = require('./md2html.js');
+const { syncFeeds, buildColumnMap, bodyRange, SITE } = require('./feeds.js');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -49,6 +49,37 @@ const attr = text => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 function dateTextOf(date) {
 	const [year, month, day] = date.split('-');
 	return year + '年' + Number(month) + '月' + Number(day) + '日';
+}
+
+function replaceArticleView(html, id, article) {
+	const marker = '<div data-article-view="2"';
+	const start = html.indexOf(marker);
+	if (start === -1) {
+		throw new Error('文章页模板缺少 data-article-view 容器');
+	}
+
+	const tags = /<\/?div\b[^>]*>/gi;
+	tags.lastIndex = start;
+	let depth = 0;
+	let end = -1;
+	let match;
+	while ((match = tags.exec(html)) !== null) {
+		if (/^<\//.test(match[0])) {
+			depth -= 1;
+		} else if (!/\/>$/.test(match[0])) {
+			depth += 1;
+		}
+		if (depth === 0) {
+			end = tags.lastIndex;
+			break;
+		}
+	}
+	if (end === -1) {
+		throw new Error('文章页模板的 data-article-view 容器没有闭合');
+	}
+
+	const wrapper = '<div data-article-view="' + id + '" aria-live="polite" aria-busy="false">\n' + article + '\n\t\t\t\t\t</div>';
+	return html.slice(0, start) + wrapper + html.slice(end);
 }
 
 /* 生成一篇文章：文章页 + 模板 + 订阅文件。
@@ -109,72 +140,78 @@ function createArticle(options) {
 	writeText(mdSavePath, markdown);
 	log('已保存源文  : blogs/' + id + '/' + safeMdName);
 
+	/* 正文 HTML 作为文章页的一部分输出；全局模板仅保存索引所需元数据。 */
+	const body = indentBody(convert(markdown), '\t\t\t\t');
+	const article = [
+		'\t\t\t\t\t<article class="article-entry">',
+		'\t\t\t\t\t\t<header class="article-header">',
+		'\t\t\t\t\t\t\t<p class="article-eyebrow">JOURNAL / ' + String(id).padStart(3, '0') + '</p>',
+		'\t\t\t\t\t\t\t<h1>' + attr(title) + '</h1>',
+		'\t\t\t\t\t\t\t<div class="article-meta">',
+		'\t\t\t\t\t\t\t\t<time datetime="' + date + '">' + dateTextOf(date) + '</time>',
+		'\t\t\t\t\t\t\t\t<span>山地奥斯卡537</span>',
+		'\t\t\t\t\t\t\t</div>',
+		'\t\t\t\t\t\t</header>',
+		'\t\t\t\t\t\t<!-- 专栏内文章列表（由 js/articles.js 填充，仅专栏文章显示） -->',
+		'\t\t\t\t\t\t<section class="column-nav" data-column-nav data-base="../" hidden aria-label="专栏文章"></section>',
+		'\t\t\t\t\t\t<div class="article-body">',
+		body,
+		'\t\t\t\t\t\t</div>',
+		'\t\t\t\t\t\t<footer class="article-author">',
+		'\t\t\t\t\t\t\t<img src="https://cdn.imgos.cn/vip/2025/05/27/6835cc6e1b3aa.png" alt="山地奥斯卡537头像" loading="lazy" width="52" height="52" />',
+		'\t\t\t\t\t\t\t<div><strong>山地奥斯卡537</strong><span>本文作者</span></div>',
+		'\t\t\t\t\t\t</footer>',
+		'\t\t\t\t\t\t<p class="article-source" data-article-source hidden></p>',
+		'\t\t\t\t\t\t<section class="article-comments" aria-label="文章评论">',
+		'\t\t\t\t\t\t\t<h2>讨论</h2>',
+		'\t\t\t\t\t\t\t<p>使用 GitHub 账号发表评论，评论将公开显示。</p>',
+		'\t\t\t\t\t\t\t<p class="comments-loading">评论区加载中……</p>',
+		'\t\t\t\t\t\t\t<div data-utterances></div>',
+		'\t\t\t\t\t\t\t<p class="comments-fallback" data-comments-fallback hidden>',
+		'\t\t\t\t\t\t\t\t<span>评论区加载较慢或无法显示？</span>',
+		'\t\t\t\t\t\t\t\t<a href="https://github.com/Sean537/sean537.github.io/issues" target="_blank" rel="noopener noreferrer">前往 GitHub 留言',
+		'\t\t\t\t\t\t\t\t\t<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>',
+		'\t\t\t\t\t\t\t\t</a>',
+		'\t\t\t\t\t\t\t</p>',
+		'\t\t\t\t\t\t</section>',
+		'\t\t\t\t\t</article>'
+	].join('\n');
+
 	/* ---------- 1. 文章页 ---------- */
 
 	const pageDir = path.join(ROOT, 'blogs', id);
 	const pagePath = path.join(pageDir, 'index.html');
+	let wordCount = countWordsFromHtml(body);
 
 	if (onlyTemplates) {
+		if (!fs.existsSync(pagePath)) {
+			throw new Error('--only-templates 需要已有文章页：blogs/' + id + '/index.html');
+		}
+		const existingPage = readText(pagePath);
+		const bodyRangeInPage = bodyRange(existingPage);
+		if (!bodyRangeInPage) {
+			throw new Error('文章页里找不到 <div class="article-body">：blogs/' + id + '/index.html');
+		}
+		wordCount = countWordsFromHtml(existingPage.slice(bodyRangeInPage.from, bodyRangeInPage.close));
 		log('仅重建模板，跳过文章页');
 	} else {
 		if (fs.existsSync(pagePath)) {
 			throw new Error('已存在，终止: ' + path.relative(ROOT, pagePath) + '（只想重建模板请加 --only-templates）');
 		}
 
-		const page = readText(path.join(ROOT, 'blogs', '2', 'index.html'))
-			.replace('data-article-view="2"', 'data-article-view="' + id + '"')
-			.replace('<meta name="description" content="山地奥斯卡537的博客文章。" />', '<meta name="description" content="' + attr(excerpt) + '" />')
-			.replace('<title>文章 - 山地奥斯卡537的博客</title>', '<title>' + attr(title) + ' - 山地奥斯卡537的博客</title>');
+		const page = replaceArticleView(readText(path.join(ROOT, 'blogs', '2', 'index.html')), id, article)
+			.replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="' + attr(excerpt) + '" />')
+			.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 537的科技树</title>');
 
 		fs.mkdirSync(pageDir, { recursive: true });
 		writeText(pagePath, page);
 		log('已生成文章页: blogs/' + id + '/index.html');
 	}
 
-	/* ---------- 2. 模板 ---------- */
-
-	/* 正文缩进规则见 md2html.js 的 indentBody：<pre> 内部的后续行必须紧贴最左列，
-	   否则浏览器会把模板的制表符当成代码内容显示出来 */
-	const body = indentBody(convert(markdown), '\t\t\t\t');
-
+	/* ---------- 2. 元数据模板 ---------- */
 	const template = [
 		'\t<template' + (pinned ? ' data-pinned="1"' : '') + ' data-article-id="' + id + '" data-title="' + attr(title) + '"' + (column ? ' data-column="' + attr(column) + '"' : '') + ' data-date="' + date + '"',
-		'\t\tdata-excerpt="' + attr(excerpt) + '" data-tags="' + attr(tagText) + '"' + (sourceUrl ? ' data-source="' + attr(sourceUrl) + '"' : '') + '>',
-		'\t\t<article class="article-entry">',
-		'\t\t\t<header class="article-header">',
-		'\t\t\t\t<p class="article-eyebrow">JOURNAL / ' + String(id).padStart(3, '0') + '</p>',
-		'\t\t\t\t<h1>' + attr(title) + '</h1>',
-		'\t\t\t\t<div class="article-meta">',
-		'\t\t\t\t\t<time datetime="' + date + '">' + dateTextOf(date) + '</time>',
-		'\t\t\t\t\t<span>山地奥斯卡537</span>',
-		'\t\t\t\t</div>',
-		'\t\t\t</header>',
-		'\t\t\t<!-- 专栏内文章列表（由 js/articles.js 填充，仅专栏文章显示） -->',
-		'\t\t\t<section class="column-nav" data-column-nav data-base="../" hidden aria-label="专栏文章">',
-		'\t\t\t</section>',
-		'\t\t\t<div class="article-body">',
-		body,
-		'\t\t\t</div>',
-		'\t\t\t<footer class="article-author">',
-		'\t\t\t\t<img src="https://cdn.imgos.cn/vip/2025/05/27/6835cc6e1b3aa.png" alt="山地奥斯卡537头像" loading="lazy" width="52" height="52" />',
-		'\t\t\t\t<div><strong>山地奥斯卡537</strong><span>本文作者</span></div>',
-		'\t\t\t</footer>',
-		'\t\t\t<!-- 原始出处（data-source 为 http(s) 链接时才显示） -->',
-		'\t\t\t<p class="article-source" data-article-source hidden></p>',
-		'\t\t\t<section class="article-comments" aria-label="文章评论">',
-		'\t\t\t\t<h2>讨论</h2>',
-		'\t\t\t\t<p>使用 GitHub 账号发表评论，评论将公开显示。</p>',
-		'\t\t\t\t<p class="comments-loading">评论区加载中……</p>',
-		'\t\t\t\t<div data-utterances></div>',
-		'\t\t\t\t<p class="comments-fallback" data-comments-fallback hidden>',
-		'\t\t\t\t\t<span>评论区加载较慢或无法显示？</span>',
-		'\t\t\t\t\t<a href="https://github.com/Sean537/sean537.github.io/issues" target="_blank" rel="noopener noreferrer">前往 GitHub 留言',
-		'\t\t\t\t\t\t<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>',
-		'\t\t\t\t\t</a>',
-		'\t\t\t\t</p>',
-		'\t\t\t</section>',
-		'\t\t</article>',
-		'\t</template>',
+		'\t\tdata-excerpt="' + attr(excerpt) + '" data-tags="' + attr(tagText) + '" data-word-count="' + wordCount + '"' + (sourceUrl ? ' data-source="' + attr(sourceUrl) + '"' : '') + '></template>',
 		''
 	].join('\n');
 

@@ -475,7 +475,7 @@ function convert(markdown) {
 	return render(markdown.replace(/\r\n/g, '\n').split('\n'), 0);
 }
 
-/** 写进 blogs/articles.html 模板前的缩进处理：
+/** 写入文章页正文前的缩进处理：
     <pre> 内部的后续行必须紧贴最左列，否则浏览器会把模板的制表符当成代码内容显示出来 */
 function indentBody(html, indent) {
 	let inCode = false;
@@ -494,12 +494,26 @@ function indentBody(html, indent) {
 	}).join('\n');
 }
 
-/** Markdown → 可直接塞进模板的正文（转换 + 缩进） */
+function countWordsFromHtml(html) {
+	const text = String(html)
+		.replace(/<!--[\s\S]*?-->/g, ' ')
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/&(?:nbsp|#160);/gi, ' ')
+		.replace(/&(?:amp|lt|gt|quot|apos|#39);/gi, ' ')
+		.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+		.replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+		.replace(/\s+/g, ' ');
+	const cjk = text.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/g);
+	const words = text.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g);
+	return (cjk ? cjk.length : 0) + (words ? words.length : 0);
+}
+
+/** Markdown → 可直接写入文章页的正文（转换 + 缩进） */
 function toTemplateBody(markdown, indent) {
 	return indentBody(convert(markdown), indent || '\t\t\t\t');
 }
 
-module.exports = { convert, render, inline, fence, closesFence, langOf, indentBody, toTemplateBody, escapeHtml };
+module.exports = { convert, render, inline, fence, closesFence, langOf, indentBody, toTemplateBody, countWordsFromHtml, escapeHtml };
 
 if (require.main === module) {
 	const file = process.argv[2];

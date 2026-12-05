@@ -364,7 +364,7 @@ const routes = {
 
 		const args = ['update', id];
 
-		/* 正文：先把源文落盘，再用它替换模板里的正文 */
+		/* 正文：先把源文落盘，再用它更新独立文章页 */
 		if (typeof body.markdown === 'string') {
 			const name = String(body.mdName || '').trim() || '正文.md';
 			const saved = manage.writeMdFile(id, name, body.markdown);

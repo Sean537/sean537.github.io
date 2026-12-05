@@ -6,7 +6,7 @@
 	<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
 	<meta name="description" content="从头文件、主函数到输入输出，用 Dev-C++ 写出第一个 Windows 控制台程序。" />
 	<meta name="author" content="Sean537" />
-	<title>C++入门——你的第一个Windows控制台应用程序 - 山地奥斯卡537的博客</title>
+	<title>C++入门——你的第一个Windows控制台应用程序 - 537的科技树</title>
 
 	<script>
 		(function () {
@@ -23,7 +23,7 @@
 		}());
 	</script>
 
-<link rel="alternate" type="application/rss+xml" title="山地奥斯卡537的博客订阅" href="/rss.xml" />
+<link rel="alternate" type="application/rss+xml" title="537的科技树 RSS 订阅" href="/rss.xml" />
 	<link rel="stylesheet" href="../../css/main.css" />
 	<link rel="shortcut icon" href="../../images/favicons/favicon.ico" />
 </head>
@@ -41,7 +41,7 @@
 				<a href="../../#about">关于</a>
                 <a href="../../#experience">经历</a>
 				<a href="../../#projects">项目</a>
-				<a href="../" class="is-active">博客</a>
+				<a href="../" class="is-active">537的科技树</a>
 				<a href="../../#contact">联系</a>
 			</nav>
 			<div class="nav-actions">
@@ -63,7 +63,7 @@
 			<a href="../../#about"><span class="pixel">02</span>关于</a>
 			<a href="../../#experience"><span class="pixel">03</span>经历</a>
 			<a href="../../#projects"><span class="pixel">04</span>项目</a>
-			<a href="../"><span class="pixel">05</span>博客</a>
+			<a href="../"><span class="pixel">05</span>537的科技树</a>
 			<a href="../../#contact"><span class="pixel">06</span>联系</a>
 			<a href="../../#friends"><span class="pixel">07</span>友情链接</a>
 			<p class="menu-footer">求知若饥，虚心若愚。</p>
@@ -74,15 +74,150 @@
 		<div class="container article-wrap">
 			<nav class="article-crumb" aria-label="面包屑导航">
 				<a href="../../">首页</a><span class="sep">/</span>
-				<a href="../">博客</a><span class="sep">/</span>
+				<a href="../">537的科技树</a><span class="sep">/</span>
 				<span>文章正文</span>
 			</nav>
 
 			<div class="article-layout">
 				<aside class="article-toc" data-article-toc hidden aria-label="文章目录"></aside>
 				<div class="article-main">
-					<div data-article-view="3" aria-live="polite" aria-busy="true">
-						<p class="article-feed-status">正在载入文章…</p>
+					<div data-article-view="3" aria-live="polite" aria-busy="false">
+<article class="article-entry">
+			<header class="article-header">
+				<p class="article-eyebrow">JOURNAL / 003</p>
+				<h1>C++入门——你的第一个Windows控制台应用程序</h1>
+				<div class="article-meta">
+					<time datetime="2025-06-21">2025年6月21日</time>
+					<span>山地奥斯卡537</span>
+				</div>
+			</header>
+			<!-- 专栏内文章列表（由 js/articles.js 填充，仅专栏文章显示） -->
+			<section class="column-nav" data-column-nav data-base="../" hidden aria-label="专栏文章">
+			</section>
+			<div class="article-body">
+				<blockquote><p>首先声明：我使用的是Dev-C++ IDE 5.11。这款软件属于IDE（集成开发环境），即自动配置了编辑器、编译器等，不需要输入传统的命令即可进行编译等操作。个人认为它比Visual Studio要简洁易用得多，不过只能编写C/C++的程序。</p></blockquote>
+				<h2>头文件</h2>
+				<p>在C++程序中，头文件是基础组成部分。头文件声明了我们要使用的各种函数。</p>
+				<p>系统头文件使用尖括号<code>&lt;&gt;</code>，本地头文件使用双引号<code>&quot;&quot;</code>。可以通过以下方式导入：</p>
+				<pre data-lang="cpp"><code class="language-cpp">#include &lt;iostream&gt;    //已在环境变量中配置好，可以直接使用
+#include &quot;test.h&quot;    //需要头文件的具体路径，支持绝对路径和相对路径</code></pre>
+				<p>其中<code>iostream</code>是标准输入输出库，提供<code>cin</code>和<code>cout</code>功能。除此之外，还有许多库。</p>
+				<h3>C语言头文件</h3>
+				<ul><li>后缀为<code>.h</code>（如windows.h）</li><li>可被C/C++使用</li></ul>
+				<blockquote><p>内容仅包含函数、常量声明等。如：</p>
+				<pre data-lang="c"><code class="language-c">//test.h
+#ifndef _TEST_H_    //避免重复包含
+#define _TEST_H_
+#endif
+
+#include &lt;string&gt;
+#define APP_NAME &quot;YourAppName&quot;    //定义软件名称
+void functionName();    //声明函数（不包含定义）</code></pre></blockquote>
+				<h3>C++头文件</h3>
+				<ul><li>无后缀（如iostream）或<code>.hpp</code>后缀</li><li>仅C++可用</li></ul>
+				<blockquote><p>内容即包含函数声明又包含函数定义，还支持更多C++特性，例如模板、命名空间等。如：</p>
+				<pre data-lang="cpp"><code class="language-cpp">// Example.hpp
+#pragma once  //避免重复包含（也可以使用#ifndef）
+
+#include &lt;string&gt;
+
+class Example {
+    public:
+        void print(const std::string&amp; message);
+    private:
+        int count;
+};
+
+// 内联函数实现
+inline void Example::print(const std::string&amp; message) {
+    std::cout &lt;&lt; message &lt;&lt; std::endl;
+}</code></pre></blockquote>
+				<h3>命名空间</h3>
+				<p>接下来是这段代码：</p>
+				<pre data-lang="cpp"><code class="language-cpp">using namespace std;</code></pre>
+				<p>这段代码声明要使用<code>std</code>这一命名空间，可写可不写，我用输出代码来举例： 写了：<code>cout&lt;&lt;a;</code> 不写：<code>std::cout&lt;&lt;a;</code></p>
+				<p>命名空间的作用就是避免函数标识符冲突，如输出用的<code>cout</code>实际就被包含在<code>std</code>这个命名空间里，保证不会与其它同名函数冲突。</p>
+				<p>在面对大项目时，函数重名是常有的事，此时就建议不写<code>using namespace</code>，而是直接显式指定命名空间，如完整地写<code>std::cout</code>。不过在写小项目时，为了<del>偷懒</del>（方便）我们也可以写上这一大行的命名空间使用声明。</p>
+				<blockquote><p>命名空间的创建往往在C++头文件中，这么写：</p>
+				<pre data-lang="cpp"><code class="language-cpp">namespace YourNameSpaceName {    //声明并定义命名空间
+   int yourVariable;    //变量
+    void yourFunction() {    //函数
+        // 代码实现
+    }
+}</code></pre></blockquote>
+				<h2>主函数</h2>
+				<p>主函数是程序入口，格式为：</p>
+				<pre data-lang="cpp"><code class="language-cpp">int main(int argc, char* argv[]) {
+    //这部分就是代码区域
+
+    return 0;
+}</code></pre>
+				<p>所有C++程序都需要有主函数，即<code>int main()</code>。</p>
+				<p>可以看到主函数的括号当中还有<code>int argc</code>和<code>char* argv[]</code>，这是程序启动时的参数，也可以空着。第一个<code>int</code>类型的变量是一个整数，表示程序启动时的参数数量。第二个<code>char</code>类型的指代一个字符数组，即各个参数内容。</p>
+				<p>命令行示例：</p>
+				<pre data-lang="bash"><code class="language-bash">程序文件名 参数一 参数二</code></pre>
+				<p>此时<code>argc=3</code>，因为有3个参数，其中第一个参数<code>argv[0]</code>是你的程序文件名，<code>argv[1]</code>是参数一，参数二同理。</p>
+				<p>很多命令行程序通过启动参数，来完成任务，极大地方便了命令行用户的操作，例如：</p>
+				<pre data-lang="bash"><code class="language-bash">cp test.txt ./test/target.txt</code></pre>
+				<p><code>cp</code>是类Unix系统里的复制程序，命令功能是将<code>test.txt</code>复制到<code>./test/target.txt</code>的位置。我们在开发时可以通过用户提供的参数让程序进行对应操作。</p>
+				<blockquote><p>如果你要写Win32程序，那么恭喜你，你的主函数长这样：</p>
+				<pre data-lang="cpp"><code class="language-cpp">int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow);</code></pre>
+				<p>个人评价是巨硬挺抽象的（</p></blockquote>
+				<p><code>return 0;</code>表示程序正常退出。控制台程序通常要明确终止点。</p>
+				<hr />
+				<p>这就是刚刚所编的所有代码。</p>
+				<figure class="article-figure"><img src="https://img2024.cnblogs.com/blog/3664555/202506/3664555-20250621192701386-1503041939.png" alt="image" loading="lazy" /></figure>
+				<p>这就是运行结果，是空的。下方的“---”、“Process exited……”和“请按任意键继续”不用管它，这是集成开发环境加上的，实际单独运行就不会显示。</p>
+				<figure class="article-figure"><img src="https://img2024.cnblogs.com/blog/3664555/202506/3664555-20250621192714200-1841601289.png" alt="image" loading="lazy" /></figure>
+				<h2>输入输出</h2>
+				<p>在C++中，可以使用<code>cin</code>和<code>cout</code>实现基本的输入输出功能。<code>cin</code>用于接收用户输入，<code>cout</code>用于输出结果。同时，C风格的<code>scanf</code>和<code>printf</code>也可用于类似功能。</p>
+				<h3>数据类型的选择</h3>
+				<p>C++提供了多种数据类型用于存储不同类型的数据。常见的数据类型包括：</p>
+				<ul><li>int：存储整数</li><li>char：存储单个字符</li><li>string：存储字符串</li><li>float：存储单精度浮点数</li><li>double：存储双精度浮点数</li></ul>
+				<p>选择合适的数据类型是程序设计的关键步骤。若数据类型与输入内容不匹配，可能导致意外结果。例如，若程序预期输入整数但用户输入字符，输出的可能是字符的ASCII值而非预期数值。</p>
+				<h3>示例</h3>
+				<pre data-lang="cpp"><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+int main() {
+    int a;    //声明变量
+    cin&gt;&gt;a; //输入
+    cout&lt;&lt;a; //输出
+    return 0;
+}</code></pre>
+				<p>该程序中，变量<code>a</code>为<code>int</code>类型，仅能存储整数。若用户输入浮点数如<code>1.1</code>，程序仅会存储整数部分<code>1</code>。</p>
+				<figure class="article-figure"><img src="https://img2024.cnblogs.com/blog/3664555/202506/3664555-20250621192747667-1000520503.png" alt="image" loading="lazy" /></figure>
+				<p>当然，在声明时也可以赋值：<code>int a=0;</code>这样它的初始值就是0。这时候我们删去输入的部分，就会输出0。 int类型还有一个特点，它是32位的，其中内存中的第一位是正负位（0表示正数，1表示负数），所以它的数据范围是2的正负31次方（<code>-2147483648 ~ 2147483647</code>）的整数，所以在任何时候都不要超出或小于这个范围，超出或小于，编程术语为“溢出”，可能引发程序错误，在早期不够成熟的应用程序中都容易发生这种情况。</p>
+				<figure class="article-figure article-figure-small"><img src="https://img2024.cnblogs.com/blog/3664555/202506/3664555-20250621192806510-1548289029.png" alt="溢出的int类型变量" loading="lazy" /></figure>
+				<p>下面是专门接收字符的：</p>
+				<pre data-lang="cpp"><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+int main() {
+    char n[10001]={};
+    cin&gt;&gt;n;
+    cout&lt;&lt;n[0]&lt;&lt;&quot; &quot;&lt;&lt;n[1];
+    return 0;
+}</code></pre>
+				<p>字符数组声明时需指定大小，通常为最大字符数加1。初始化时建议使用<code>= {}</code>以清空该内存区域。输出字符数组时需通过下标访问，下标从0开始。例如<code>n[0]</code>表示第一个字符，<code>n[1]</code>表示第二个字符。</p>
+			</div>
+			<footer class="article-author">
+				<img src="https://cdn.imgos.cn/vip/2025/05/27/6835cc6e1b3aa.png" alt="山地奥斯卡537头像" loading="lazy" width="52" height="52" />
+				<div><strong>山地奥斯卡537</strong><span>本文作者</span></div>
+			</footer>
+			<!-- 原始出处（data-source 为 http(s) 链接时才显示） -->
+			<p class="article-source" data-article-source hidden></p>
+			<section class="article-comments" aria-label="文章评论">
+				<h2>讨论</h2>
+				<p>使用 GitHub 账号发表评论，评论将公开显示。</p>
+				<p class="comments-loading">评论区加载中……</p>
+				<div data-utterances></div>
+				<p class="comments-fallback" data-comments-fallback hidden>
+					<span>评论区加载较慢或无法显示？</span>
+					<a href="https://github.com/Sean537/sean537.github.io/issues" target="_blank" rel="noopener noreferrer">前往 GitHub 留言
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+					</a>
+				</p>
+			</section>
+		</article>
 					</div>
 					<p class="pager-note" data-pager-note hidden></p>
 					<nav class="article-pager" data-article-pager data-article-base="../" aria-label="上下篇导航" hidden></nav>
@@ -128,7 +263,7 @@
 		<script src="../../js/share.js"></script>
 	<script src="../../js/comments-config.js"></script>
 	<script src="../../js/comments.js"></script>
-	<script src="../../js/articles.js?v=20261205"></script>
+	<script src="../../js/articles.js?v=20261208"></script>
 	<script src="../../js/image-preview.js"></script>
 </body>
 </html>

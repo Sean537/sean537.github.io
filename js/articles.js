@@ -1,5 +1,5 @@
-/* 博客系统：从 blogs/articles.html 读取 <template> 文章数据，
-   渲染文章列表（首页 / 博客页）、博客概述文章与文章正文（文章页）。
+/* 博客系统：从 blogs/articles.html 读取轻量元数据，
+   渲染文章列表（首页 / 博客页）、博客概述与文章页的导航增强。
    新增文章只需在 blogs/articles.html 中复制一段 <template>。 */
 (function () {
 	'use strict';
@@ -30,6 +30,10 @@
 
 	/* 正文长度：中日韩文字按字算，其余按单词算（避免代码与标点撑大数字） */
 	function countWords(template) {
+		var savedCount = Number(template.dataset.wordCount);
+		if (Number.isFinite(savedCount)) {
+			return savedCount;
+		}
 		var body = template.content.querySelector('.article-body') || template.content;
 		var text = (body.textContent || '').replace(/\s+/g, ' ');
 
@@ -73,6 +77,66 @@
 			var p = searchTextParts(template);
 			return { template: template, parts: p, hay: [p.title, p.excerpt, p.tags, p.column, p.body, p.notes].join(' ').toLocaleLowerCase() };
 		});
+	}
+
+	/* 正文只在用户搜索时按需读取，索引页初始化不加载文章全文。 */
+	var articleSearchCache = Object.create(null);
+	var articleSearchRequests = Object.create(null);
+
+	function articleSearchContent(id) {
+		if (articleSearchCache[id]) {
+			return Promise.resolve(articleSearchCache[id]);
+		}
+		if (articleSearchRequests[id]) {
+			return articleSearchRequests[id];
+		}
+
+		articleSearchRequests[id] = fetch(siteBasePath() + 'blogs/' + id + '/')
+			.then(function (response) {
+				if (!response.ok) {
+					throw new Error('Could not load article page ' + id + ' for full-text search');
+				}
+				return response.text();
+			})
+			.then(function (html) {
+				var page = new DOMParser().parseFromString(html, 'text/html');
+				var body = page.querySelector('.article-body');
+				if (!body) {
+					throw new Error('Article page ' + id + ' has no .article-body');
+				}
+				var notes = [];
+				Array.from(body.querySelectorAll('img')).forEach(function (img) {
+					if (img.alt) notes.push(img.alt);
+					if (img.title) notes.push(img.title);
+				});
+				Array.from(body.querySelectorAll('figcaption')).forEach(function (caption) {
+					notes.push(caption.textContent || '');
+				});
+				var content = {
+					body: (body.textContent || '').replace(/\s+/g, ' ').trim(),
+					notes: notes.join(' ').replace(/\s+/g, ' ').trim()
+				};
+				articleSearchCache[id] = content;
+				delete articleSearchRequests[id];
+				return content;
+			})
+			.catch(function (error) {
+				delete articleSearchRequests[id];
+				throw error;
+			});
+
+		return articleSearchRequests[id];
+	}
+
+	function ensureFullText(index) {
+		return Promise.all(index.map(function (item) {
+			return articleSearchContent(item.template.dataset.articleId).then(function (content) {
+				item.parts.body = content.body;
+				item.parts.notes = content.notes;
+				item.hay = [item.parts.title, item.parts.excerpt, item.parts.tags, item.parts.column, content.body, content.notes]
+					.join(' ').toLocaleLowerCase();
+			});
+		}));
 	}
 
 	function queryTerms(query) {
@@ -158,7 +222,7 @@
 		box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>';
 		var input = document.createElement('input');
 		input.type = 'search';
-		input.placeholder = '搜索标题、标签、专栏、内容或图片备注';
+		input.placeholder = '搜索文章标题、正文或图片备注';
 		input.autocomplete = 'off';
 		input.setAttribute('aria-label', '搜索文章');
 		box.appendChild(input);
@@ -169,7 +233,7 @@
 
 		function close() { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); host.classList.remove('is-open'); }
 		function openPop() { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); host.classList.add('is-open'); input.focus(); }
-		function render(query) {
+		function renderNow(query) {
 			panel.replaceChildren();
 			if (!query) { panel.appendChild(makeElement('p', 'site-search-empty', '输入关键词搜索文章标题、正文或图片备注。')); return; }
 			var hits = index.filter(function (item) { return searchHit(item.hay, query); });
@@ -190,6 +254,24 @@
 				li.appendChild(a); list.appendChild(li);
 			});
 			panel.appendChild(list);
+		}
+
+		var renderSequence = 0;
+		function render(query) {
+			var sequence = ++renderSequence;
+			if (!query) {
+				renderNow(query);
+				return;
+			}
+			panel.replaceChildren(makeElement('p', 'site-search-empty', '正在搜索文章正文…'));
+			ensureFullText(index).then(function () {
+				if (sequence === renderSequence) renderNow(query);
+			}).catch(function (error) {
+				if (window.console) console.error('[articles] 全文搜索载入失败', error);
+				if (sequence === renderSequence) {
+					panel.replaceChildren(makeElement('p', 'site-search-empty', '全文搜索暂时无法载入，请检查网络后重试。'));
+				}
+			});
 		}
 
 		btn.addEventListener('click', function (e) { e.preventDefault(); pop.hidden ? openPop() : close(); });
@@ -296,6 +378,9 @@
 		var sortControl = document.querySelector('[data-article-sort]');
 		var empty = document.querySelector('[data-article-empty]');
 		var count = document.querySelector('[data-article-count]');
+		var searchIndexItems = Object.keys(searchIndex).map(function (id) { return searchIndex[id]; });
+		var searchSequence = 0;
+		var searchError = null;
 
 		function sortedItems() {
 			var sorted = sortControl && sortControl.value === 'date'
@@ -312,7 +397,7 @@
 			var content = makeElement('div', 'article-preview-content');
 			var header = makeElement('div', 'article-preview-meta');
 			var time = makeElement('time', '', formatDate(template.dataset.date));
-			var tags = makeElement('span', 'article-preview-tags', template.dataset.tags.split(',').join(' / '));
+			var tags = makeElement('span', 'article-preview-tags', (template.dataset.tags || '').split(',').join(' / '));
 			var titleLink = makeElement('a', '', template.dataset.title);
 			var title = makeElement('h2', 'article-preview-title');
 			var excerpt = makeElement('p', 'article-preview-excerpt', template.dataset.excerpt);
@@ -338,7 +423,7 @@
 			return article;
 		}
 
-		function applyListSearch(query) {
+		function applyListSearchNow(query, error) {
 			var visible = 0;
 			Array.from(articleList.querySelectorAll('.article-preview')).forEach(function (article) {
 				var item = searchIndex[article.dataset.articleId];
@@ -356,6 +441,27 @@
 				visible += matches ? 1 : 0;
 			});
 			if (empty) empty.hidden = visible !== 0 || !query;
+			if (searchError) searchError.remove();
+			searchError = null;
+			if (error && query) {
+				searchError = makeElement('p', 'article-feed-status', '全文搜索暂时无法载入，当前仅按标题、摘要和标签筛选。');
+				searchError.setAttribute('role', 'status');
+				articleList.appendChild(searchError);
+			}
+		}
+
+		function applyListSearch(query) {
+			var sequence = ++searchSequence;
+			if (!query) {
+				applyListSearchNow(query, false);
+				return;
+			}
+			ensureFullText(searchIndexItems).then(function () {
+				if (sequence === searchSequence) applyListSearchNow(query, false);
+			}).catch(function (error) {
+				if (window.console) console.error('[articles] 全文搜索载入失败', error);
+				if (sequence === searchSequence) applyListSearchNow(query, true);
+			});
 		}
 
 		function renderCards() {
@@ -375,7 +481,7 @@
 			var description = document.querySelector('[data-column-description]');
 			if (title) title.textContent = columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage);
 			if (description) description.textContent = columnDescription(columnPage);
-			document.title = (columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage)) + ' - 山地奥斯卡537';
+			document.title = (columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage)) + ' - 537的科技树';
 		}
 		renderCards();
 
@@ -424,27 +530,42 @@
 					return;
 				}
 
-				var card = makeElement('section', 'column-card');
+				var card = makeElement('article', 'column-card');
+				card.dataset.columnKey = key;
+				var cover = makeElement('a', 'column-card-cover');
+				cover.href = columnHref(key);
+				cover.setAttribute('aria-label', '进入' + columnTitle(key));
+				cover.append(
+					makeElement('span', 'column-card-cover-kicker', '537 / TREE'),
+					makeElement('strong', 'column-card-cover-mark', key === 'essays' ? 'NOTES' : key === 'cpp' ? 'C++' : 'TOOLS'),
+					makeElement('span', 'column-card-cover-count', String(list.length).padStart(2, '0') + ' ARTICLES')
+				);
+
+				var content = makeElement('div', 'column-card-content');
 				var head = makeElement('div', 'column-card-head');
 				var title = makeElement('h3', 'column-card-title');
 				var count = makeElement('span', 'column-card-count', list.length + ' 篇');
 				var desc = makeElement('p', 'column-card-desc', columnDescription(key));
+				var recentLabel = makeElement('span', 'column-card-recent-label', '最近更新');
 				var ol = makeElement('ol', 'column-card-list');
 
-				list.forEach(function (item) {
+				sortByDate(list).slice(0, 2).forEach(function (item) {
 					var li = makeElement('li');
 					var link = makeElement('a', '', item.dataset.title);
 					link.href = base + item.dataset.articleId + '/';
-					/* appendChild 只接受一个节点，多个子节点要用 append */
-				li.append(link, makeElement('span', 'date', formatDate(item.dataset.date)));
+					li.append(link, makeElement('span', 'date', formatDate(item.dataset.date)));
 					ol.appendChild(li);
 				});
 
-				title.appendChild(document.createTextNode(columnTitle(key)));
-				var openLink = makeElement('a', 'column-card-open', '进入专栏 →');
-				openLink.href = columnHref(key);
-				head.append(title, openLink, count);
-				card.append(head, desc, ol);
+				var titleLink = makeElement('a', '', columnTitle(key));
+				titleLink.href = columnHref(key);
+				title.appendChild(titleLink);
+				head.append(title, count);
+				var open = makeElement('a', 'column-card-open', '进入专栏');
+				open.href = columnHref(key);
+				open.appendChild(arrowIcon());
+				content.append(head, desc, recentLabel, ol, open);
+				card.append(cover, content);
 				fragment.appendChild(card);
 			});
 
@@ -552,9 +673,11 @@
 		var base = box.dataset.base || '../';
 
 		var head = makeElement('div', 'column-nav-head');
+		var columnLink = makeElement('a', 'column-nav-title', key === 'essays' ? '随笔与手记' : COLUMNS[key].title);
+		columnLink.href = columnHref(key);
 		head.append(
 			makeElement('span', 'kicker', key === 'essays' ? 'ESSAYS / 随笔板块' : 'COLUMN / 专栏'),
-			makeElement('h2', 'column-nav-title', key === 'essays' ? '随笔板块' : COLUMNS[key].title)
+			columnLink
 		);
 
 		var ol = makeElement('ol', 'column-nav-list');
@@ -743,26 +866,25 @@
 
 	function renderArticle(templates) {
 		var articleId = articleView.dataset.articleView;
-		var sorted = sortByNumber(templates);
-		var template = null;
-		var position = -1;
-
-		sorted.forEach(function (item, index) {
-			if (item.dataset.articleId === articleId) {
-				template = item;
-				position = index;
-			}
+		var template = templates.find(function (item) {
+			return item.dataset.articleId === articleId;
 		});
 
-		if (!template) {
+		if (!articleView.querySelector('.article-entry')) {
 			articleView.textContent = '没有找到这篇文章。';
 			articleView.setAttribute('aria-busy', 'false');
 			return;
 		}
 
-		articleView.replaceChildren(template.content.cloneNode(true));
 		articleView.setAttribute('aria-busy', 'false');
-		document.title = template.dataset.title + ' - 山地奥斯卡537的博客';
+		if (!template) {
+			if (window.console) {
+				console.error('[articles] 静态文章页缺少对应索引元数据：' + articleId);
+			}
+			return;
+		}
+
+		document.title = template.dataset.title + ' - 537的科技树';
 
 		/* 文章编号沿用 blogs 文件夹编号（1 为最早） */
 		var eyebrow = articleView.querySelector('.article-eyebrow');
@@ -800,7 +922,7 @@
 		/* 专栏内文章列表 */
 		renderColumnNav(templates, template);
 
-		/* 代码高亮 + 复制按钮（正文为动态插入，需在渲染后触发） */
+		/* 正文静态输出；在列表页增强完成后再挂载代码高亮与复制按钮。 */
 		if (window.SiteCodeHighlight) {
 			window.SiteCodeHighlight.apply(articleView);
 		}
@@ -861,7 +983,7 @@
 		}
 	}
 
-	fetch('/blogs/articles.html')
+	fetch('/blogs/articles.html', { cache: 'no-store' })
 		.then(function (response) {
 			if (!response.ok) {
 				throw new Error('Could not load article templates');
@@ -891,8 +1013,13 @@
 		})
 		.catch(function (err) {
 			if (window.console) { console.error('[articles] 文章索引载入失败', err); }
-			var target = articleList || articleView || introView;
-			target.textContent = '文章暂时无法载入，请检查网络后刷新页面。';
-			target.setAttribute('aria-busy', 'false');
+			var target = articleList || introView;
+			if (target) {
+				target.textContent = '文章暂时无法载入，请检查网络后刷新页面。';
+				target.setAttribute('aria-busy', 'false');
+			}
+			if (articleView) {
+				articleView.setAttribute('aria-busy', 'false');
+			}
 		});
 }());

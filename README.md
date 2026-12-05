@@ -4,7 +4,7 @@
 
 ## 是啥
 
-### 山地奥斯卡537（Sean537）的个人主页暨博客
+### 山地奥斯卡537（Sean537）的个人主页与「537的科技树」
 
 - 纯静态站点，直接部署在 GitHub Pages，无需任何服务端程序
 - 目前仍在更新，欢迎提出优化建议
@@ -25,7 +25,7 @@
 - **三态主题**：跟随系统 / 浅色 / 深色，默认跟随系统偏好，手动选择保存在本地，切换无闪烁
 - **博客专栏**：文章可归入专栏，每个专栏有独立文章页与简介；专栏内自动生成上一篇 / 下一篇，并在文章顶部显示专栏导航
 - **阅读体验**：文章页目录（宽屏左侧浮动、自动跟随滚动高亮 + 阅读进度；窄屏自动排到「专栏」下方、正文上方）、代码块一键复制、复制本文链接
-- **博客概览**：博客首页先给出文章数、专栏数、正文总字数、专栏入口与置顶文章，再列出全部文章
+- **537的科技树**：索引页展示文章数、专栏数、正文总字数、专题入口与置顶文章，再列出全部文章
 - **友情链接**：首页底部「串门」区块，新增友链只需复制一个卡片
 - **全站响应式**：桌面、平板、手机自适应
 - **手机菜单**：仿 Apple 官网的实色面板，从顶栏下方滑出（不用半透明毛玻璃，避免内容透出）
@@ -35,7 +35,7 @@
 
 ## 本地预览
 
-文章数据是运行时 `fetch('blogs/articles.html')` 拉取的，**直接双击打开 `index.html`（`file://` 协议）会读不到文章**。用任意静态服务器起一个本地预览即可：
+文章索引与首页预览会运行时 `fetch('blogs/articles.html')` 拉取轻量元数据；各文章页正文已直接写入自己的 `index.html`，无需等待脚本加载即可阅读。**直接双击打开 `index.html`（`file://` 协议）仍无法加载动态索引**，建议用任意静态服务器预览：
 
 ```bash
 # 任选一种（端口可换）
@@ -85,15 +85,15 @@ node tools/admin-server.js
 ├── tools/
 │   ├── md2html.js        # Markdown → 文章正文 HTML 转换器（零依赖）
 │   ├── html2md.js        # 文章正文 HTML → Markdown 转换器（md2html 的逆向）
-│   ├── feeds.js          # 从 articles.html 生成 rss.xml + sitemap.xml（零依赖）
-│   ├── add-article.js    # 新增文章一键工具（生成文章页 + 插入模板 + 同步订阅）
+│   ├── feeds.js          # 从索引元数据与静态文章页生成 rss.xml + sitemap.xml（零依赖）
+│   ├── add-article.js    # 新增文章一键工具（生成静态文章页 + 插入元数据 + 同步订阅）
 │   ├── manage.js         # 文章与专栏管理（删除 / 更新 / 进出专栏 / 专栏增删改名 / HTML 转 Markdown）
 │   ├── admin-server.js   # 可视化管理台的本地服务（127.0.0.1 + 一次性 token）
 │   └── admin/            # 管理台页面（index / post / columns / tools + admin.css + core.js）
 ├── 启动管理台.bat        # 双击即启动管理台并自动打开浏览器（可带端口参数）
 ├── blogs/
 │   ├── index.html        # 博客列表页（含博客概览、专栏与文章索引）
-│   ├── articles.html     # 文章数据源（唯一入口，含新增文章说明）
+│   ├── articles.html     # 轻量文章元数据（列表、统计与摘要）
 │   ├── columns/          # 分类独立文章页（columns/essays/、columns/cpp/、columns/tools/）
 │   ├── 1/index.html      # 第 1 篇文章（data-article-view="1"，正文 HTML 另存了同名 .md）
 │   ├── 2/index.html      # 第 2 篇文章（data-article-view="2"，正文 HTML 另存了同名 .md）
@@ -109,7 +109,7 @@ node tools/admin-server.js
 
 ## 如何写一篇新博客
 
-文章数据统一维护在 `blogs/articles.html` 的 `<template>` 中，首页预览、博客索引、专栏页和文章正文都会自动读取。博客索引可按文章编号或发布日期排序；每个专栏页只显示归入该专栏的文章，并提供搜索、排序、名称和简介。现有分类页为 `/blogs/columns/essays/`、`/blogs/columns/cpp/` 与 `/blogs/columns/tools/`。文章编号沿用 `blogs/<id>/` 目录编号（`1` 为最早），博客索引默认按编号倒序，专栏内部按日期正序（从最早的一篇开始读）。
+文章元数据统一维护在 `blogs/articles.html` 的 `<template>` 中，文章正文静态保存在各自的 `blogs/<id>/index.html`。首页预览、博客索引与专栏页动态读取元数据；博客索引可按文章编号或发布日期排序，全文搜索只在输入关键词后按需读取文章页。每个专栏页只显示归入该专栏的文章，并提供搜索、排序、名称和简介。现有分类页为 `/blogs/columns/essays/`、`/blogs/columns/cpp/` 与 `/blogs/columns/tools/`。文章编号沿用 `blogs/<id>/` 目录编号（`1` 为最早），博客索引默认按编号倒序，专栏内部按日期正序（从最早的一篇开始读）。
 
 ### 一行命令：Markdown → 文章页面
 
@@ -139,10 +139,10 @@ node tools/add-article.js 3 "C++入门——你的第一个Windows控制台应�
 
 命令会做四件事：
 
-1. 复制 `blogs/2/index.html` 生成 `blogs/<id>/index.html`（改写 `data-article-view`、`title`、`description`）；
-2. 调用 `tools/md2html.js` 把 Markdown 转成正文 HTML，插入 `blogs/articles.html` 的模板区；
-3. 按模板区重建 `rss.xml`（新增一条 `<item>`，含分类、摘要与**全文** `content:encoded`）；
-4. 按模板区重建 `sitemap.xml`（新增一条 `<url>`，并刷新所有 `<lastmod>`）。
+1. 复制文章页框架，生成 `blogs/<id>/index.html` 并静态写入完整正文与 SEO 标题、摘要；
+2. 调用 `tools/md2html.js` 转换 Markdown，仅将索引元数据写入 `blogs/articles.html`；
+3. 从元数据和静态文章页重建 `rss.xml`（新增 `<item>`，含分类、摘要与**全文** `content:encoded`）；
+4. 重建 `sitemap.xml`（新增 `<url>`，并刷新所有 `<lastmod>`）。
 
 其它用法：
 
@@ -154,10 +154,10 @@ node tools/add-article.js --list-columns
 node tools/md2html.js "blogs/3/C++入门——你的第一个Windows控制台应用程序.md"
 node tools/md2html.js "blogs/5/xxx.md" > preview.html
 
-# 转换规则改动后，只重建模板、不动已生成的文章页（会替换同编号旧模板）
+# 只更新索引元数据、不改已有静态正文（会替换同编号旧模板）
 node tools/add-article.js 3 "标题" 2025-06-21 "标签" "摘要" "blogs/3/xxx.md" cpp --only-templates
 
-# 手工改过 blogs/articles.html 的正文后，重新生成订阅文件（等价于 node tools/feeds.js）
+# 手工改过文章页正文或索引元数据后，重新生成订阅文件
 node tools/add-article.js --sync-feeds
 ```
 
@@ -198,16 +198,16 @@ node tools/add-article.js --sync-feeds
 | `[文字](链接)`、`<https://…>` | `<a target="_blank" rel="noopener noreferrer">` | 外链自动补安全属性 |
 | `<!-- 注释 -->` | 丢弃 | |
 
-代码高亮由 `js/code-highlight.js` 在浏览器端完成，支持 `c` / `cpp` / `bash` / `python`，配色为 `css/main.css` 中的 `--code-*` 变量（深浅色各一套，均满足 WCAG AA 对比度）。因此 **模板里的 `class="language-xxx"` 必须保留**，它既是高亮依据，也标识代码语言；`data-lang` 则决定左上角显示的语言标签。
+代码高亮由 `js/code-highlight.js` 在浏览器端增强，支持 `c` / `cpp` / `bash` / `python`，配色为 `css/main.css` 中的 `--code-*` 变量（深浅色各一套，均满足 WCAG AA 对比度）。因此 **文章页里的 `class="language-xxx"` 必须保留**，它既是高亮依据，也标识代码语言；`data-lang` 则决定左上角显示的语言标签。
 
 ### 手动写法
 
 不想用工具时：
 
-1. 复制 `blogs/articles.html` 中任意一段 `<template>`（文件内有详细注释与现成模板）；
-2. 设置唯一的 `data-article-id`（例如 `3`）、`data-title`、`data-date`（`YYYY-MM-DD`）、`data-excerpt`、`data-tags`；
+1. 复制 `blogs/articles.html` 中任意一段 `<template>`（它只包含列表元数据）；
+2. 设置唯一的 `data-article-id`（例如 `3`）、`data-title`、`data-date`（`YYYY-MM-DD`）、`data-excerpt`、`data-tags` 和 `data-word-count`；
 3. 需要归入专栏时再加 `data-column="<专栏 key>"`（可选，key 见文件顶部的专栏定义）；
-4. 新建 `blogs/3/index.html`（复制 `blogs/1/index.html` 即可），把 `data-article-view` 改为 `3`，并引入 `js/code-highlight.js`、`js/share.js`；
+4. 新建 `blogs/3/index.html`（复制文章页框架即可），把 `data-article-view` 改为 `3`，并将文章标题、摘要和完整正文直接写进 HTML；引入 `js/code-highlight.js`、`js/share.js`；
 5. 图片放入 `blogs/3/images/`，正文中以 `/blogs/3/images/…` 引用；
 6. 执行 `node tools/feeds.js`（或 `node tools/add-article.js --sync-feeds`）重新生成 `rss.xml` 与 `sitemap.xml`。
 
@@ -220,12 +220,13 @@ node tools/add-article.js --sync-feeds
 | `data-date` | 是 | 发布日期，决定列表排序（自新至旧） |
 | `data-excerpt` | 是 | 摘要，显示在首页预览、博客索引与 meta description |
 | `data-tags` | 是 | 标签，英文逗号分隔 |
+| `data-word-count` | 是 | 正文总字数统计，建议由 `tools/add-article.js` 自动生成 |
 | `data-column` | 否 | 所属专栏 key；填了才会生成专栏导航、专栏内翻页，并出现在对应的独立专栏页 |
 | `data-pinned` | 否 | 填 `data-pinned="1"` 即在博客首页「置顶文章」中收录，最多取 3 篇 |
 | `data-source` | 否 | 原始出处链接（如 cnblogs 地址），保留来源出处 |
 
 > 写多行代码块时务必注意：`<pre>` 后的**每一行都要顶到最左列**，
-> 否则模板里的制表符会被浏览器当成代码内容显示出来。
+> 否则页面 HTML 里的制表符会被浏览器当成代码内容显示出来。
 >
 > ```html
 > <pre data-lang="cpp"><code class="language-cpp">#include &lt;iostream&gt;
@@ -276,25 +277,25 @@ node tools/manage.js update <id> [md 文件] [选项]
 
 | 选项 | 作用 |
 | --- | --- |
-| `--title=` / `--date=` / `--tags=` / `--excerpt=` | 改模板属性，并同步 `<h1>`、`<time datetime>` 与文章页的 `<title>`、`meta description` |
+| `--title=` / `--date=` / `--tags=` / `--excerpt=` | 改元数据，并同步文章页的 `<h1>`、`<time datetime>`、`<title>` 与 `meta description` |
 | `--column=<key>` / `--leave-column` | 加入专栏 / 移出专栏 |
 | `--pin` / `--unpin` | 置顶 / 取消置顶（首页「置顶文章」） |
 | `--source=<url>` / `--no-source` | 原始出处链接 / 清除出处 |
 
-省略 `<md 文件>` 就只改元信息、不动正文。正文按 `md2html` 重新转换后**整段替换** `.article-body`，模板其余部分（专栏导航、作者卡片、评论区）原样保留；只改正文时不必带任何选项。
+省略 `<md 文件>` 就只改元信息、不动正文。正文按 `md2html` 重新转换后**整段替换文章页**的 `.article-body`，其余结构（专栏导航、作者卡片、评论区）原样保留；只改正文时不必带任何选项。
 
 ### 由页面 HTML 反向生成 Markdown
 
-早期手写 HTML 的文章（1、2 号）没有 `.md` 源文，改不了正文。用 `html2md`（`md2html` 的逆向）从模板里的正文 HTML 生成一份，之后就能像其它文章一样在管理台里编辑：
+早期手写 HTML 的文章（1、2 号）没有 `.md` 源文，改不了正文。用 `html2md`（`md2html` 的逆向）从文章页正文 HTML 生成一份，之后就能像其它文章一样在管理台里编辑：
 
 ```bash
 node tools/manage.js md from-html <id> [--out=<文件名.md>] [--force] [--stdout]
 node tools/html2md.js <id> --stdout            # 只打印，不落盘
 ```
 
-- 正文取自 `blogs/articles.html` 里该篇的 `<div class="article-body">`，模板头部的标题、日期、作者卡片、评论区不写进 Markdown；
+- 正文取自 `blogs/<id>/index.html` 里的 `<div class="article-body">`，文章头部的标题、日期、作者卡片、评论区不写进 Markdown；
 - 文件名默认与文章标题同名（与 3、4、5 号一致）；同名文件存在时必须加 `--force`；
-- 生成后**不会**自动改页面。确认内容没问题再执行 `node tools/manage.js update <id> <文件名.md>` 写回模板；
+- 生成后**不会**自动改页面。确认内容没问题再执行 `node tools/manage.js update <id> <文件名.md>` 写回文章页；
 - 转换是保真的：段落、标题、列表（含嵌套）、引用、代码块、表格（含对齐）、图片、链接、加粗/斜体/删除线、行内代码往返一致。小图写成 `![alt](src "small")`；引用里的出处写成最后一段 `> —— 出处`，对应 `<cite>`。
 - Markdown 表达不了的一处会降级：`<blockquote>` 里的裸文本会多包一层 `<p>`（两种写法渲染完全一样，`.article-body blockquote` 的样式作用在引用块本身）。
 
@@ -369,16 +370,17 @@ node tools/admin-server.js --port 5000
 | 无目录布局 | `js/articles.js` + `css/main.css` | 没有小标题的短文隐藏目录，布局同时收成单列并居中，正文不会挤进目录栏 |
 | 代码复制 | `js/code-highlight.js` | 为每个 `pre` 注入左上语言标签与右上角复制按钮，文本从 `code` 元素读取，不含按钮本身 |
 | 复制本文链接 | `js/share.js` | 文首（日期/作者同一行右侧）一个文字链接，文末一个带分享图标的按钮（位于作者信息之前、相对正文左右居中），点击均复制线上地址并就地提示「链接已复制」 |
-| 博客概览 | `blogs/articles.html` 的 `data-article-intro` 模板 | 渲染文章数 / 专栏数 / 正文总字数（中日韩按字、其余按单词计）、专栏卡片与置顶文章 |
+| 博客概览 | `blogs/articles.html` 的轻量元数据 + `js/articles.js` | 动态渲染文章数 / 专栏数 / 正文总字数、专栏卡片与置顶文章 |
+| 静态文章 | `blogs/<id>/index.html` | 每篇文章正文直接写在页面源 HTML 中，便于搜索引擎抓取；索引不会携带全文 |
 | 置顶文章 | `blogs/articles.html` + `js/articles.js` | 模板上 `data-pinned="1"` 的文章，最多 3 篇，按日期从新到旧；一篇未置顶时整段隐藏 |
 | RSS 订阅 | `rss.xml` + `tools/feeds.js` | 全文输出（`content:encoded`），每条带作者、分类（标签 + 所属专栏）与摘要；各页面 `<head>` 里有 `rel="alternate"` 自动发现，浏览器可直接订阅 |
 | 站点地图 | `sitemap.xml` + `tools/feeds.js` | 首页 / 博客页 / 每个有内容的分类页 / 每篇文章各一条 `<url>`，均带 `<lastmod>` |
 
-文章数据源只写在 `blogs/articles.html` 一处：新增文章时正文用 `tools/add-article.js` 生成模板，专栏归属用 `data-column` 补一个属性即可，其余页面（首页预览、博客列表、文章页目录与翻页）都会自动跟上。
+文章索引元数据保存在 `blogs/articles.html`，正文保存在各自的 `blogs/<id>/index.html`。新增文章建议使用 `tools/add-article.js`，它会生成静态文章页、索引元数据并同步 RSS / sitemap。
 
 ### RSS 与站点地图怎么维护
 
-两个文件都由 `tools/feeds.js` 从 `blogs/articles.html` 生成，**不要手工编辑**（文件头有注释提醒）：
+两个文件都由 `tools/feeds.js` 从 `blogs/articles.html` 的元数据和各文章页正文生成，**不要手工编辑**（文件头有注释提醒）：
 
 ```bash
 node tools/feeds.js                     # 单独重建两个文件
@@ -388,7 +390,7 @@ node tools/add-article.js 6 "标题" 2026-03-01 "标签" "摘要" "blogs/6/x.md"
 node tools/add-article.js 6 ... --no-feeds   # 这次先不生成订阅文件
 ```
 
-手工改过 `blogs/articles.html` 的正文（而不是只加文章）之后，跑一次 `--sync-feeds` 即可让订阅里的全文跟着更新。频道固定信息（站点名、邮箱、Logo）写在 `tools/feeds.js` 顶部常量里。
+手工改过文章页正文（而不是只改元数据）之后，跑一次 `--sync-feeds` 即可让订阅里的全文跟着更新。频道固定信息（站点名、邮箱、Logo）写在 `tools/feeds.js` 顶部常量里。
 
 ### 为什么没有浏览量
 

@@ -34,7 +34,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { toTemplateBody } = require('./md2html.js');
+const { toTemplateBody, countWordsFromHtml } = require('./md2html.js');
 const { toMarkdown } = require('./html2md.js');
 const { syncFeeds, readArticles, buildColumnMap, bodyRange } = require('./feeds.js');
 
@@ -218,7 +218,7 @@ function syncFeedsNow() {
 		return;
 	}
 	syncFeeds(ROOT);
-	info('订阅文件    : rss.xml、sitemap.xml 已按模板区重建');
+	info('订阅文件    : rss.xml、sitemap.xml 已按文章元数据与静态正文重建');
 }
 
 /* ---------- 专栏定义（js/articles.js 里的 COLUMNS） ---------- */
@@ -374,7 +374,7 @@ function cmdSync() {
 	}
 
 	syncFeedsNow();
-	info('已按 blogs/articles.html 重建 rss.xml 与 sitemap.xml');
+	info('已按文章元数据与静态正文重建 rss.xml 与 sitemap.xml');
 }
 
 /* ---------- 删除文章 ---------- */
@@ -482,30 +482,27 @@ function cmdUpdate(id, mdFile) {
 		changes.column = attr(key);
 	}
 
-	/* 标题与日期在模板头部有对应的字面量，一并改掉 */
-	if (title) {
-		inner = inner.replace(/<h1>[\s\S]*?<\/h1>/, '<h1>' + attr(title) + '</h1>');
-	}
-	if (date) {
-		const parts = date.split('-');
-		const text = parts[0] + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日';
-		inner = inner.replace(/<time datetime="[^"]*">[\s\S]*?<\/time>/, '<time datetime="' + date + '">' + text + '</time>');
-	}
-
-	/* 正文：整段替换 <div class="article-body"> 的内容；不给 Markdown 文件时只改元信息 */
+	/* 正文存放在独立文章页；全局模板只保留动态索引元数据。 */
 	let body = null;
+	let pageBody = null;
 	let oldLength = 0;
 
 	if (mdPath) {
 		body = toTemplateBody(readText(mdPath), '\t\t\t\t');
-		const range = bodyRange(inner);
+		const pagePath = path.join(ROOT, 'blogs', id, 'index.html');
+		if (!fs.existsSync(pagePath)) {
+			throw new Error('找不到文章静态页面：blogs/' + id + '/index.html');
+		}
+		const page = readText(pagePath);
+		const range = bodyRange(page);
 
 		if (!range) {
-			throw new Error('模板里找不到 <div class="article-body">，无法更新正文');
+			throw new Error('文章页里找不到 <div class="article-body">，无法更新正文');
 		}
 
-		oldLength = inner.slice(range.from, range.close).trim().length;
-		inner = inner.slice(0, range.from) + '\n' + body + '\n' + inner.slice(range.close);
+		oldLength = page.slice(range.from, range.close).trim().length;
+		pageBody = page.slice(0, range.from) + '\n' + body + '\n' + page.slice(range.close);
+		changes['word-count'] = String(countWordsFromHtml(body));
 	}
 
 	if (!mdPath && !Object.keys(changes).length) {
@@ -521,35 +518,40 @@ function cmdUpdate(id, mdFile) {
 	});
 
 	commitArticles(splice(html, block, applyAttrs(block.openTag, changes), inner), '更新模板');
-	updateArticlePage(id, title, excerpt);
+	updateArticlePage(id, title, excerpt, date, pageBody);
 
 	syncFeedsNow();
 	info('文章 ' + id + ' 已更新');
 }
 
-/** 标题或摘要变化时，同步文章页的 <title> 与 meta description */
-function updateArticlePage(id, title, excerpt) {
-	if ((!title && !excerpt) || settings.dryRun) {
+/** 同步静态文章页的正文与 SEO 元信息。 */
+function updateArticlePage(id, title, excerpt, date, nextPage) {
+	if ((!title && !excerpt && !date && !nextPage) || settings.dryRun) {
 		return;
 	}
 
 	const pagePath = path.join(ROOT, 'blogs', id, 'index.html');
 	if (!fs.existsSync(pagePath)) {
-		warn('未找到 blogs/' + id + '/index.html，<title> 未同步');
-		return;
+		throw new Error('找不到文章静态页面：blogs/' + id + '/index.html');
 	}
 
-	let page = readText(pagePath);
+	let page = nextPage || readText(pagePath);
 
 	if (title) {
-		page = page.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 山地奥斯卡537的博客</title>');
+		page = page.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 537的科技树</title>');
+		page = page.replace(/<h1>[\s\S]*?<\/h1>/, '<h1>' + attr(title) + '</h1>');
 	}
 	if (excerpt) {
 		page = page.replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="' + attr(excerpt) + '" />');
 	}
+	if (date) {
+		const parts = date.split('-');
+		const text = parts[0] + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日';
+		page = page.replace(/<time datetime="[^"]*">[\s\S]*?<\/time>/, '<time datetime="' + date + '">' + text + '</time>');
+	}
 
 	writeText(pagePath, page);
-	info('文章页      : blogs/' + id + '/index.html 的标题与描述已同步');
+	info('文章页      : blogs/' + id + '/index.html 的正文与 SEO 元信息已同步');
 }
 
 /* ---------- 加入 / 移出专栏 ---------- */
@@ -839,7 +841,7 @@ function cmdMd(args) {
 		info('文章 ' + article.id + '：' + article.title);
 		info('  正文      : ' + article.body.length + ' 字符 HTML → ' + markdown.split('\n').filter(line => line.trim()).length + ' 行 Markdown');
 		info('  已写出    : ' + file.replace(/\\/g, '/'));
-		info('  下一步    : node tools/manage.js update ' + article.id + ' ' + file.replace(/\\/g, '/') + '（把 Markdown 写回模板区）');
+		info('  下一步    : node tools/manage.js update ' + article.id + ' ' + file.replace(/\\/g, '/') + '（把 Markdown 写回文章页）');
 		return;
 	}
 
