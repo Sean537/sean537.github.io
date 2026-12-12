@@ -11,6 +11,105 @@
 	var currentIndex = 0;
 	var trigger;
 
+	function imageBlock(node) {
+		if (!node || node.nodeType !== 1) {
+			return null;
+		}
+
+		var isFigure = node.matches('figure.article-figure');
+		if (!isFigure && !node.matches('p')) {
+			return null;
+		}
+
+		var images = Array.from(node.querySelectorAll('img'));
+		if (!images.length) {
+			return null;
+		}
+
+		var allowed = isFigure ? ['IMG', 'FIGCAPTION'] : ['IMG'];
+		var hasOnlyImages = Array.from(node.childNodes).every(function (child) {
+			return child.nodeType === 3
+				? !child.textContent.trim()
+				: child.nodeType === 1 && allowed.indexOf(child.tagName) !== -1;
+		});
+		return hasOnlyImages ? {
+			node: node,
+			images: images,
+			captions: isFigure ? Array.from(node.children).filter(function (child) {
+				return child.tagName === 'FIGCAPTION';
+			}) : [],
+			isFigure: isFigure
+		} : null;
+	}
+
+	function makeGalleryTile(image) {
+		var figure = document.createElement('figure');
+		figure.className = 'article-figure';
+		figure.appendChild(image);
+		return figure;
+	}
+
+	function nextImageNode(node) {
+		var sibling = node.nextSibling;
+		while (sibling && (sibling.nodeType === 8 || (sibling.nodeType === 3 && !sibling.textContent.trim()))) {
+			sibling = sibling.nextSibling;
+		}
+		return sibling && sibling.nodeType === 1 ? sibling : null;
+	}
+
+	function groupConsecutiveImages() {
+		Array.from(document.querySelectorAll('.article-body')).forEach(function (body) {
+			var node = body.firstElementChild;
+			while (node) {
+				var blocks = [];
+				var cursor = node;
+				while (cursor) {
+					var block = imageBlock(cursor);
+					if (!block) {
+						break;
+					}
+					blocks.push(block);
+					cursor = nextImageNode(cursor);
+				}
+
+				var imageCount = blocks.reduce(function (count, block) {
+					return count + block.images.length;
+				}, 0);
+				if (imageCount > 1) {
+					var gallery = document.createElement('div');
+					gallery.className = 'article-image-gallery';
+					gallery.dataset.count = String(imageCount);
+					gallery.dataset.layout = imageCount === 3 ? 'feature-three'
+						: imageCount === 5 ? 'feature-five'
+							: imageCount >= 6 ? 'grid-three' : 'grid-two';
+					gallery.setAttribute('role', 'group');
+					gallery.setAttribute('aria-label', '图片组，共 ' + imageCount + ' 张图片');
+					body.insertBefore(gallery, blocks[0].node);
+
+					blocks.forEach(function (block) {
+						if (block.isFigure && block.images.length === 1) {
+							gallery.appendChild(block.node);
+						} else {
+							block.images.forEach(function (image, index) {
+								var tile = makeGalleryTile(image);
+								if (index === block.images.length - 1) {
+									block.captions.forEach(function (caption) {
+										tile.appendChild(caption);
+									});
+								}
+								gallery.appendChild(tile);
+							});
+							block.node.remove();
+						}
+					});
+					node = gallery.nextElementSibling;
+				} else {
+					node = node.nextElementSibling;
+				}
+			}
+		});
+	}
+
 	function icon(paths) {
 		var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		svg.setAttribute('viewBox', '0 0 24 24');
@@ -107,9 +206,12 @@
 		trigger = item;
 		item.tabIndex = 0;
 		item.focus({ preventScroll: true });
-		var group = item.closest('.article-body') || item.closest('.work-card') || item.closest('.hero-visual') || document.body;
+		var gallery = item.closest('.article-image-gallery');
+		var group = gallery || item.closest('.article-body') || item.closest('.work-card') || item.closest('.hero-visual') || document.body;
 		var seen = Object.create(null);
-		currentImages = Array.from(group.querySelectorAll(selector)).filter(function (image) {
+		currentImages = Array.from(group.querySelectorAll('img')).filter(function (image) {
+			return image.matches(selector);
+		}).filter(function (image) {
 			var source = image.currentSrc || image.src;
 			if (seen[source]) {
 				return false;
@@ -133,6 +235,8 @@
 			item.click();
 		}
 	});
+
+	groupConsecutiveImages();
 
 	var observer = new MutationObserver(function (records) {
 		records.forEach(function (record) {
