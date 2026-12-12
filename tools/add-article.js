@@ -201,7 +201,7 @@ function createArticle(options) {
 
 		const page = replaceArticleView(readText(path.join(ROOT, 'blogs', '2', 'index.html')), id, article)
 			.replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="' + attr(excerpt) + '" />')
-			.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 537的科技树</title>');
+			.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 537的知识树</title>');
 
 		fs.mkdirSync(pageDir, { recursive: true });
 		writeText(pagePath, page);

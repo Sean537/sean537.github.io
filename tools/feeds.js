@@ -19,9 +19,9 @@ const path = require('path');
 
 const SITE = 'https://www.ithink537.top';
 const SITE_NAME = '山地奥斯卡537';
-const BLOG_NAME = '537的科技树';
+const BLOG_NAME = '537的知识树';
 const SITE_TAGLINE = '求知若饥，虚心若愚。';
-const SITE_DESC = '537的科技树：技术实践、工具协作、辞赋随笔与沿途思考。';
+const SITE_DESC = '537的知识树：技术实践、工具协作、辞赋随笔与沿途思考。';
 const AUTHOR_NAME = '山地奥斯卡537';
 const AUTHOR_EMAIL = 'wushaoquan666@outlook.com';
 const LOGO = SITE + '/537logo.png';

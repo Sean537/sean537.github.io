@@ -481,7 +481,7 @@
 			var description = document.querySelector('[data-column-description]');
 			if (title) title.textContent = columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage);
 			if (description) description.textContent = columnDescription(columnPage);
-			document.title = (columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage)) + ' - 537的科技树';
+			document.title = (columnPage === 'essays' ? '随笔与手记' : columnTitle(columnPage)) + ' - 537的知识树';
 		}
 		renderCards();
 
@@ -884,7 +884,7 @@
 			return;
 		}
 
-		document.title = template.dataset.title + ' - 537的科技树';
+		document.title = template.dataset.title + ' - 537的知识树';
 
 		/* 文章编号沿用 blogs 文件夹编号（1 为最早） */
 		var eyebrow = articleView.querySelector('.article-eyebrow');

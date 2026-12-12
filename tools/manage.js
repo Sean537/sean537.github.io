@@ -538,7 +538,7 @@ function updateArticlePage(id, title, excerpt, date, nextPage) {
 	let page = nextPage || readText(pagePath);
 
 	if (title) {
-		page = page.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 537的科技树</title>');
+		page = page.replace(/<title>[\s\S]*?<\/title>/, '<title>' + attr(title) + ' - 537的知识树</title>');
 		page = page.replace(/<h1>[\s\S]*?<\/h1>/, '<h1>' + attr(title) + '</h1>');
 	}
 	if (excerpt) {

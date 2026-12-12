@@ -2,10 +2,10 @@
 <!-- 本文件由 tools/feeds.js 从 blogs/articles.html 自动生成，请勿手工编辑 -->
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
 	<channel>
-		<title>537的科技树 - 山地奥斯卡537</title>
+		<title>537的知识树 - 山地奥斯卡537</title>
 		<link>https://www.ithink537.top/blogs/</link>
 		<atom:link href="https://www.ithink537.top/rss.xml" rel="self" type="application/rss+xml" />
-		<description><![CDATA[537的科技树：技术实践、工具协作、辞赋随笔与沿途思考。]]></description>
+		<description><![CDATA[537的知识树：技术实践、工具协作、辞赋随笔与沿途思考。]]></description>
 		<language>zh-CN</language>
 		<managingEditor>wushaoquan666@outlook.com (山地奥斯卡537)</managingEditor>
 		<webMaster>wushaoquan666@outlook.com (山地奥斯卡537)</webMaster>
